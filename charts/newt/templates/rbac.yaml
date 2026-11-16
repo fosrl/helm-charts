@@ -13,6 +13,41 @@
 {{- end }}
 {{- end }}
 {{- end }}
+{{- /*
+  Kubernetes Service discovery (newtInstances[].kubernetes.enabled) needs read access to Services.
+  $k8sAny: at least one instance has it enabled.
+  $k8sAll: at least one such instance watches all namespaces (no kubernetes.namespace).
+  $k8sNamespaces: watched namespace -> ServiceAccounts ("<namespace>/<name>") of the instances that watch it.
+  $k8sSubjects: ServiceAccounts of every instance with it enabled, for the ClusterRoleBinding.
+  The ServiceAccount is chosen the same way as in deployment.yaml, so instances with their own
+  ServiceAccount (allowGlobalOverride) or namespace are bound too.
+*/ -}}
+{{- $k8sAny := false -}}
+{{- $k8sAll := false -}}
+{{- $k8sNamespaces := dict -}}
+{{- $k8sSubjects := list -}}
+{{- range $idx, $inst := .Values.newtInstances }}
+{{- if and $inst.enabled (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}
+{{- $k8sAny = true -}}
+{{- $instSA := default dict $inst.serviceAccount -}}
+{{- $instSACreateRaw := get $instSA "create" -}}
+{{- $instSACreate := false -}}
+{{- if kindIs "bool" $instSACreateRaw }}{{- $instSACreate = $instSACreateRaw -}}{{- else if kindIs "string" $instSACreateRaw }}{{- $instSACreate = eq (lower $instSACreateRaw) "true" -}}{{- end -}}
+{{- $useInstSA := and (default false $inst.allowGlobalOverride) (or $instSACreate (ne (default "" (get $instSA "name")) "")) -}}
+{{- $saName := include "newt.serviceAccountName" $root -}}
+{{- if $useInstSA }}{{- $saName = include "newt.instance.serviceAccountName" (dict "root" $root "inst" $inst) -}}{{- end -}}
+{{- $subject := printf "%s/%s" (include "newt.effectiveNamespace" (dict "root" $root "inst" $inst)) $saName -}}
+{{- $k8sSubjects = uniq (append $k8sSubjects $subject) -}}
+{{- if $inst.kubernetes.namespace }}
+{{- $_ := set $k8sNamespaces $inst.kubernetes.namespace (uniq (append (default (list) (get $k8sNamespaces $inst.kubernetes.namespace)) $subject)) -}}
+{{- else }}
+{{- $k8sAll = true -}}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if and $k8sAll (not .Values.rbac.clusterRole) }}
+{{- fail "newtInstances[].kubernetes.enabled without kubernetes.namespace watches Services in all namespaces, which needs rbac.clusterRole=true. Set kubernetes.namespace, enable rbac.clusterRole, or set rbac.create=false and manage the RBAC yourself." }}
+{{- end }}
 {{- if .Values.rbac.clusterRole }}
 {{- /* ClusterRole/ClusterRoleBinding - cluster-scoped, no namespace needed */ -}}
 ---
@@ -33,6 +68,11 @@ rules:
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get","list","watch"]
+  {{- if $k8sAny }}
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get","list","watch"]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -51,6 +91,15 @@ subjects:
   - kind: ServiceAccount
     name: {{ include "newt.serviceAccountName" . }}
     namespace: {{ .Release.Namespace }}
+  {{- $defaultSubject := printf "%s/%s" .Release.Namespace (include "newt.serviceAccountName" .) }}
+  {{- range $k8sSubjects }}
+  {{- if ne . $defaultSubject }}
+  {{- $parts := splitn "/" 2 . }}
+  - kind: ServiceAccount
+    name: {{ $parts._1 }}
+    namespace: {{ $parts._0 }}
+  {{- end }}
+  {{- end }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -100,6 +149,54 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: {{ include "newt.fullname" $root }}
+{{- end }}
+{{- /* Read access to Services in each namespace watched for Pangolin annotations */ -}}
+{{- range $watchedNs, $subjects := $k8sNamespaces }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "newt.fullname" $root }}-services
+  namespace: {{ $watchedNs }}
+  labels:
+    {{- include "newt.labels" $root | nindent 4 }}
+  {{- with $root.Values.rbac.labels }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $root.Values.rbac.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get","list","watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "newt.fullname" $root }}-services
+  namespace: {{ $watchedNs }}
+  labels:
+    {{- include "newt.labels" $root | nindent 4 }}
+  {{- with $root.Values.rbac.labels }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $root.Values.rbac.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+subjects:
+  {{- range $subjects }}
+  {{- $parts := splitn "/" 2 . }}
+  - kind: ServiceAccount
+    name: {{ $parts._1 }}
+    namespace: {{ $parts._0 }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "newt.fullname" $root }}-services
 {{- end }}
 {{- end }}
 {{- end }}
