@@ -232,6 +232,15 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### 0.1.1 - 2026-12-01
+
+#### Fixed
+
+- The `helm.sh/chart` label replaces `+` with `_`. Flux's `OCIRepository` appends the
+  digest to the chart version as SemVer build metadata (`pangolin-cli-X.Y.Z+94756878f44a`),
+  and Kubernetes rejected every object carrying that label
+  ([#66](https://github.com/fosrl/helm-charts/issues/66)).
+
 ### 0.1.0 - 2026-11-18
 
 #### Added
@@ -251,6 +260,15 @@ This changelog is chart-scoped to support multiple charts over time.
 ---
 
 ## Newt Chart (`charts/newt`)
+
+### 1.6.1 - 2026-12-01
+
+#### Fixed
+
+- The `helm.sh/chart` label replaces `+` with `_`. Flux's `OCIRepository` appends the
+  digest to the chart version as SemVer build metadata (`newt-X.Y.Z+94756878f44a`),
+  and Kubernetes rejected every object carrying that label
+  ([#66](https://github.com/fosrl/helm-charts/issues/66)).
 
 ### 1.6.0 - 2026-11-18
 

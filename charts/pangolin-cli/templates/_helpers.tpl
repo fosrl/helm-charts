@@ -1,5 +1,5 @@
 {{- define "pangolin-cli.chart" -}}
-{{ .Chart.Name }}-{{ .Chart.Version }}
+{{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}
 {{- end }}
 
 {{- define "pangolin-cli.name" -}}
