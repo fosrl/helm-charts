@@ -1,0 +1,17 @@
+suite: helm.sh/chart label
+templates:
+  - templates/service.yaml
+set:
+  newtInstances:
+    - name: main
+      enabled: true
+      auth:
+        existingSecretName: newt-auth
+tests:
+  - it: replaces + in SemVer build metadata with _ (Flux OCIRepository digests)
+    chart:
+      version: 1.6.0+94756878f44a
+    asserts:
+      - equal:
+          path: metadata.labels["helm.sh/chart"]
+          value: newt-1.6.0_94756878f44a

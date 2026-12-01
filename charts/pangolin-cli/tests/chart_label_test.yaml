@@ -1,0 +1,17 @@
+suite: helm.sh/chart label
+templates:
+  - templates/service.yaml
+set:
+  siteInstances:
+    - name: main
+      enabled: true
+      auth:
+        existingSecretName: site-auth
+tests:
+  - it: replaces + in SemVer build metadata with _ (Flux OCIRepository digests)
+    chart:
+      version: 0.1.0+94756878f44a
+    asserts:
+      - equal:
+          path: metadata.labels["helm.sh/chart"]
+          value: pangolin-cli-0.1.0_94756878f44a

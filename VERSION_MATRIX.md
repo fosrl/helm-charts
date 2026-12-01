@@ -6,7 +6,7 @@ This file tracks chart versions, default app versions, and related defaults for 
 
 | Item | Value |
 | --- | --- |
-| Chart version | `1.6.0` |
+| Chart version | `1.6.1` |
 | App version | `1.20.0` |
 | Kubernetes version | `>=1.30.14-0` |
 | Default image tag | `1.20.0` |
@@ -20,7 +20,7 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.1.0` |
+| Chart version | `0.1.1` |
 | App version | `0.20.0` |
 | Kubernetes version | `>=1.30.14-0` |
 | Default image tag | `0.20.0` |
