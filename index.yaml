@@ -4,6 +4,65 @@ entries:
   - annotations:
       artifacthub.io/category: networking
       artifacthub.io/changes: |
+        - kind: fixed
+          description: "The helm.sh/chart label replaces \"+\" with \"_\", so a chart version with SemVer build metadata (such as the digest Flux appends from an OCIRepository) no longer produces a label Kubernetes rejects."
+          links:
+            - name: "GitHub issue #66"
+              url: https://github.com/fosrl/helm-charts/issues/66
+      artifacthub.io/containsSecurityUpdates: "false"
+      artifacthub.io/images: |
+        - name: newt-dockerhub
+          image: docker.io/fosrl/newt:1.20.0
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+        - name: newt-ghcr
+          image: ghcr.io/fosrl/newt:1.20.0
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: support
+          url: https://github.com/fosrl/helm-charts/issues
+        - name: documentation
+          url: https://docs.digpangolin.com/self-host/manual/kubernetes
+      artifacthub.io/prerelease: "false"
+      artifacthub.io/signKey: |
+        fingerprint: 020FEFE9F1112F53EEEFF45949B94CAFF38EB86E
+        url: https://charts.fossorial.io/pgp_keys.asc
+    apiVersion: v2
+    appVersion: 1.20.0
+    created: "2026-12-01T19:46:00.518483469Z"
+    description: Helm chart to deploy Newt (fosrl/newt) client instance
+    digest: 1b80fa45c55c6d5aa0366bdf07421f6e65ba1b66a7b21a66ca92794725cb2af5
+    home: https://digpangolin.com/
+    icon: https://raw.githubusercontent.com/fosrl/pangolin/refs/heads/main/public/logo/pangolin_orange.svg
+    keywords:
+    - newt
+    - pangolin
+    - vpn
+    - wireguard
+    - networking
+    kubeVersion: '>=1.30.14-0'
+    maintainers:
+    - email: contact@pangolin.net
+      name: Fossorial Inc
+    name: newt
+    sources:
+    - https://github.com/fosrl/helm-charts
+    - https://github.com/fosrl/newt
+    type: application
+    urls:
+    - https://github.com/fosrl/helm-charts/releases/download/newt-1.6.1/newt-1.6.1.tgz
+    version: 1.6.1
+  - annotations:
+      artifacthub.io/category: networking
+      artifacthub.io/changes: |
         - kind: changed
           description: "Bump Chart AppVersion to Newt v1.20.0."
         - kind: added
@@ -781,6 +840,66 @@ entries:
   - annotations:
       artifacthub.io/category: networking
       artifacthub.io/changes: |
+        - kind: fixed
+          description: "The helm.sh/chart label replaces \"+\" with \"_\", so a chart version with SemVer build metadata (such as the digest Flux appends from an OCIRepository) no longer produces a label Kubernetes rejects."
+          links:
+            - name: "GitHub issue #66"
+              url: https://github.com/fosrl/helm-charts/issues/66
+      artifacthub.io/containsSecurityUpdates: "false"
+      artifacthub.io/images: |
+        - name: pangolin-cli-dockerhub
+          image: docker.io/fosrl/pangolin-cli:0.20.0
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+        - name: pangolin-cli-ghcr
+          image: ghcr.io/fosrl/cli:0.20.0
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: support
+          url: https://github.com/fosrl/helm-charts/issues
+        - name: documentation
+          url: https://docs.digpangolin.com/self-host/manual/kubernetes
+      artifacthub.io/prerelease: "false"
+      artifacthub.io/signKey: |
+        fingerprint: 020FEFE9F1112F53EEEFF45949B94CAFF38EB86E
+        url: https://charts.fossorial.io/pgp_keys.asc
+    apiVersion: v2
+    appVersion: 0.20.0
+    created: "2026-12-01T19:46:00.784384207Z"
+    description: Helm chart to run Pangolin sites with the Pangolin CLI (fosrl/cli)
+    digest: 5f707a791cf8c576344ca80a6a094c411a7a671bc3dd1900539aabbfe31f4822
+    home: https://digpangolin.com/
+    icon: https://raw.githubusercontent.com/fosrl/pangolin/refs/heads/main/public/logo/pangolin_orange.svg
+    keywords:
+    - pangolin
+    - pangolin-cli
+    - site
+    - vpn
+    - wireguard
+    - networking
+    kubeVersion: '>=1.30.14-0'
+    maintainers:
+    - email: contact@pangolin.net
+      name: Fossorial Inc
+    name: pangolin-cli
+    sources:
+    - https://github.com/fosrl/helm-charts
+    - https://github.com/fosrl/cli
+    type: application
+    urls:
+    - https://github.com/fosrl/helm-charts/releases/download/pangolin-cli-0.1.1/pangolin-cli-0.1.1.tgz
+    version: 0.1.1
+  - annotations:
+      artifacthub.io/category: networking
+      artifacthub.io/changes: |
         - kind: added
           description: "Initial release. Runs Pangolin sites with `pangolin-cli up site`, configured through SITE_* environment variables or CLI flags."
       artifacthub.io/containsSecurityUpdates: "false"
@@ -964,4 +1083,4 @@ entries:
     urls:
     - https://github.com/fosrl/helm-charts/releases/download/pangolin-node-0.1.0/pangolin-node-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-24T16:41:39.545397378Z"
+generated: "2026-12-01T19:46:00.784414828Z"
