@@ -1,5 +1,5 @@
 apiVersion: v2
-version: 0.1.0
+version: 0.1.1
 appVersion: "0.20.0"
 kubeVersion: ">=1.30.14-0"
 name: pangolin-cli
@@ -23,8 +23,11 @@ maintainers:
 annotations:
   artifacthub.io/category: networking
   artifacthub.io/changes: |
-    - kind: added
-      description: "Initial release. Runs Pangolin sites with `pangolin-cli up site`, configured through SITE_* environment variables or CLI flags."
+    - kind: fixed
+      description: "The helm.sh/chart label replaces \"+\" with \"_\", so a chart version with SemVer build metadata (such as the digest Flux appends from an OCIRepository) no longer produces a label Kubernetes rejects."
+      links:
+        - name: "GitHub issue #66"
+          url: https://github.com/fosrl/helm-charts/issues/66
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/images: |
     - name: pangolin-cli-dockerhub
