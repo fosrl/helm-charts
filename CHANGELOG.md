@@ -232,6 +232,15 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### Unreleased
+
+#### Added
+
+- `siteInstances[].kubernetes.enabled` and `siteInstances[].kubernetes.namespace` let the
+  site create Pangolin resources from `pangolin.*` annotations on Kubernetes Services, with
+  the same RBAC and ServiceAccount token handling as the Newt chart. Needs a Pangolin CLI
+  release built on a Newt release with Kubernetes Service annotation support.
+
 ### 0.1.1 - 2026-12-01
 
 #### Fixed

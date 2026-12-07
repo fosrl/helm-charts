@@ -327,6 +327,14 @@ Every consumer - security context, env and CLI args - reads this one helper so t
 - name: DOCKER_ENFORCE_NETWORK_VALIDATION
   value: {{ ternary "true" "false" (default false $inst.dockerSocket.enforceNetworkValidation) | quote }}
 {{- end }}
+{{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}
+- name: KUBERNETES_ENABLED
+  value: "true"
+{{- if $inst.kubernetes.namespace }}
+- name: KUBERNETES_NAMESPACE
+  value: {{ $inst.kubernetes.namespace | quote }}
+{{- end }}
+{{- end }}
 {{- if and (kindIs "map" $inst.updown) $inst.updown.enabled }}
 - name: UPDOWN_SCRIPT
   value: {{ printf "%s/%s" (default "/opt/pangolin/updown" $inst.updown.mountPath) (default "updown.sh" $inst.updown.fileName) | quote }}
@@ -506,6 +514,7 @@ Every consumer - security context, env and CLI args - reads this one helper so t
 {{- if $root.Values.global.health.enabled }}{{- $args = append $args (printf "--health-file=%s" (default $root.Values.global.health.path $inst.healthFile)) }}{{- end }}
 {{- if $dockerSocket.enabled }}{{- $args = append $args (printf "--docker-socket=%s" $dockerSocket.path) }}{{- end }}
 {{- if and $dockerSocket.enabled $dockerSocket.enforceNetworkValidation }}{{- $args = append $args "--docker-enforce-network-validation" }}{{- end }}
+{{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}{{- $args = append $args "--kubernetes" }}{{- if $inst.kubernetes.namespace }}{{- $args = append $args (printf "--kubernetes-namespace=%s" $inst.kubernetes.namespace) }}{{- end }}{{- end }}
 {{- if $updown.enabled }}{{- $args = append $args (printf "--updown=%s/%s" (default "/opt/pangolin/updown" $updown.mountPath) (default "updown.sh" $updown.fileName)) }}{{- end }}
 {{- if $mtls.enabled }}{{- $args = append $args (printf "--tls-client-cert=%s" $mtls.certPath) }}{{- end }}
 {{- if $inst.port }}{{- $args = append $args (printf "--port=%s" $inst.port) }}{{- end }}
