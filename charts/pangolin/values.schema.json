@@ -2738,6 +2738,10 @@
                             "description": "-------- flags section ----------",
                             "type": "object",
                             "properties": {
+                                "allow_local_site_internal_targets": {
+                                    "description": "Let local site targets point at Pangolin's own services, loopback and link-local addresses. Pangolin blocks these by default and stops routing existing targets of that kind. Requires Pangolin \u003e= 1.27.2.",
+                                    "type": "boolean"
+                                },
                                 "allow_raw_resources": {
                                     "description": "Allow unmanaged (raw) resource types. Installer parity: the upstream quick installer enables this by default.",
                                     "type": "boolean"

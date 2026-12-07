@@ -141,6 +141,9 @@ data:
       {{- if $flags.disable_private_http_placeholder }}
       disable_private_http_placeholder: {{ $flags.disable_private_http_placeholder }}
       {{- end }}
+      {{- if $flags.allow_local_site_internal_targets }}
+      allow_local_site_internal_targets: {{ $flags.allow_local_site_internal_targets }}
+      {{- end }}
     {{- if and $cfg.traefik $cfg.traefik.enabled }}
     {{- $traefik := $cfg.traefik }}
     traefik:
