@@ -6,10 +6,10 @@ This file tracks chart versions, default app versions, and related defaults for 
 
 | Item | Value |
 | --- | --- |
-| Chart version | `1.6.1` |
-| App version | `1.20.0` |
+| Chart version | `1.7.0` |
+| App version | `1.22.0` |
 | Kubernetes version | `>=1.30.14-0` |
-| Default image tag | `1.20.0` |
+| Default image tag | `1.22.0` |
 
 Sources:
 
@@ -20,10 +20,10 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.1.1` |
-| App version | `0.20.0` |
+| Chart version | `0.2.0` |
+| App version | `0.24.0` |
 | Kubernetes version | `>=1.30.14-0` |
-| Default image tag | `0.20.0` |
+| Default image tag | `0.24.0` |
 
 Sources:
 
@@ -34,11 +34,11 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.1.0` |
-| App version | `1.26.0` |
+| Chart version | `0.2.0` |
+| App version | `1.28.0` |
 | Kubernetes version | `>=1.30.14-0` |
-| Pangolin default image tag | `1.26.0` |
-| Pangolin PostgreSQL image tag | `postgresql-1.26.0` |
+| Pangolin default image tag | `1.28.0` |
+| Pangolin PostgreSQL image tag | `postgresql-1.28.0` |
 | pangolin-kube-controller tag | `0.1.0` |
 | Gerbil tag | `1.6.0` |
 | Traefik tag | `v3.7.19` |
@@ -80,6 +80,7 @@ These are upstream requirements, not chart policy.
 | --- | --- | --- | --- | --- |
 | `>= 1.19.0` | `>= 1.13.0` | — | `>= v1.4.1` | Browser-based RDP/SSH/VNC and the SSH resource type. |
 | `>= 1.22.0` | `>= 1.13.0` | `>= 1.5.0` | `>= v1.6.0` | AI gateway. Gerbil `1.5.0` is required only for **private** AI gateway resources. |
+| `>= 1.28.0` | `>= 1.21.0` | — | — | CIDR aliases for private resources. Pangolin CLI sites need `0.24.0` or newer. |
 
 Badger `v1.6.0`, `v1.6.1` and `v1.7.0` carry no behavioural difference. From the source
 diff: `v1.6.0..v1.6.1` changes one character in a comment, and `v1.6.1..v1.7.0` changes

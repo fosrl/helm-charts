@@ -1,6 +1,6 @@
 apiVersion: v2
-version: 1.6.1
-appVersion: "1.20.0"
+version: 1.7.0
+appVersion: "1.22.0"
 kubeVersion: ">=1.30.14-0"
 name: newt
 description: Helm chart to deploy Newt (fosrl/newt) client instance
@@ -22,22 +22,21 @@ maintainers:
 annotations:
   artifacthub.io/category: networking
   artifacthub.io/changes: |
-    - kind: fixed
-      description: "The helm.sh/chart label replaces \"+\" with \"_\", so a chart version with SemVer build metadata (such as the digest Flux appends from an OCIRepository) no longer produces a label Kubernetes rejects."
-      links:
-        - name: "GitHub issue #66"
-          url: https://github.com/fosrl/helm-charts/issues/66
+    - kind: changed
+      description: "Newt 1.22.0."
+    - kind: added
+      description: "newtInstances[].kubernetes creates Pangolin resources from pangolin.* annotations on Kubernetes Services, with matching read-only RBAC."
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/images: |
     - name: newt-dockerhub
-      image: docker.io/fosrl/newt:1.20.0
+      image: docker.io/fosrl/newt:1.22.0
       whitelisted: false
       platforms:
         - linux/amd64
         - linux/arm64
         - linux/arm/v7
     - name: newt-ghcr
-      image: ghcr.io/fosrl/newt:1.20.0
+      image: ghcr.io/fosrl/newt:1.22.0
       whitelisted: false
       platforms:
         - linux/amd64
