@@ -48,6 +48,9 @@ gerbil:
 traefik:
   enabled: true
   colocateWithGerbil: required
+  # kind has no load balancer, so `helm --wait` would never see an external IP.
+  service:
+    type: ClusterIP
   persistence:
     enabled: false
   config:
