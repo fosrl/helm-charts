@@ -47,6 +47,8 @@ gerbil:
 
 traefik:
   enabled: true
+  # A Traefik of its own, so the co-location affinity below has something to place.
+  runInGerbilPod: false
   colocateWithGerbil: required
   # kind has no load balancer, so `helm --wait` would never see an external IP.
   service:
