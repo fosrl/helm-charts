@@ -855,6 +855,10 @@ pangolin:
       enable_acme_cert_sync: true # @schema type: boolean
       # -- Disable the placeholder page served for private HTTP resources.
       disable_private_http_placeholder: false # @schema type: boolean
+      # -- Let local site targets point at Pangolin's own services, loopback and
+      # link-local addresses. Pangolin blocks these by default and stops routing
+      # existing targets of that kind. Requires Pangolin >= 1.27.2.
+      allow_local_site_internal_targets: false # @schema type: boolean
 
     # ---------- traefik section ----------
     traefik:

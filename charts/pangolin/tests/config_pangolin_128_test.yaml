@@ -1,0 +1,17 @@
+suite: Pangolin 1.28 config
+templates:
+  - templates/configmap-pangolin.yaml
+tests:
+  - it: omits allow_local_site_internal_targets by default
+    asserts:
+      - notMatchRegex:
+          path: data["config.yml"]
+          pattern: "allow_local_site_internal_targets"
+
+  - it: renders allow_local_site_internal_targets when enabled
+    set:
+      pangolin.config.flags.allow_local_site_internal_targets: true
+    asserts:
+      - matchRegex:
+          path: data["config.yml"]
+          pattern: "allow_local_site_internal_targets: true"

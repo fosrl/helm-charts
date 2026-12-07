@@ -1,0 +1,13 @@
+# Example enabling Kubernetes Service annotation discovery.
+# The site creates Pangolin resources from pangolin.* annotations on Services in the "apps" namespace.
+# Leave kubernetes.namespace empty to watch all namespaces (needs rbac.clusterRole: true).
+rbac:
+  create: true
+siteInstances:
+  - name: main-tunnel
+    enabled: true
+    auth:
+      existingSecretName: site-cred
+    kubernetes:
+      enabled: true
+      namespace: apps

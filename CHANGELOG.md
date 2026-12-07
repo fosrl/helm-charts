@@ -9,6 +9,31 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### 0.2.0 - 2026-12-07
+
+#### Upgrade notes
+
+Pangolin 1.27.2 and 1.28.0 change behaviour for existing installs. Back up the database
+first.
+
+- The 1.28.0 migration stops, and Pangolin does not start, if two identity provider users
+  share the same provider and username. Run `pangctl duplicate-users list` in the Pangolin
+  container, and `pangctl duplicate-users merge` if it reports any.
+- Local site targets that point at `localhost`, loopback, link-local addresses or
+  Pangolin, Gerbil, Traefik or Badger are no longer routed. Set
+  `pangolin.config.flags.allow_local_site_internal_targets: true` if you rely on them.
+- DNS filtering downloads its block lists over HTTPS. With `networkPolicy.enabled`, allow
+  that egress through `networkPolicy.pangolin.extraEgress` or
+  `networkPolicy.allowExternalEgressHttps`.
+
+#### Added
+
+- `pangolin.config.flags.allow_local_site_internal_targets`.
+
+#### Changed
+
+- Pangolin `1.28.0`.
+
 ### 0.1.0 - 2026-11-18
 
 #### Fixed
@@ -232,6 +257,19 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### 0.2.0 - 2026-12-07
+
+#### Changed
+
+- Pangolin CLI `0.24.0`.
+
+#### Added
+
+- `siteInstances[].kubernetes.enabled` and `siteInstances[].kubernetes.namespace` let the
+  site create Pangolin resources from `pangolin.*` annotations on Kubernetes Services, with
+  the same RBAC and ServiceAccount token handling as the Newt chart. Needs
+  Pangolin CLI `0.24.0` or newer.
+
 ### 0.1.1 - 2026-12-01
 
 #### Fixed
@@ -260,6 +298,25 @@ This changelog is chart-scoped to support multiple charts over time.
 ---
 
 ## Newt Chart (`charts/newt`)
+
+### 1.7.0 - 2026-12-07
+
+#### Added
+
+- `newtInstances[].kubernetes.enabled` and `newtInstances[].kubernetes.namespace` let Newt
+  create Pangolin resources from `pangolin.*` annotations on Kubernetes Services. Needs
+  Newt `1.22.0` or newer.
+- With `rbac.create: true` the chart grants read access to Services for instances that
+  use it: a `ClusterRole` with `rbac.clusterRole: true`, otherwise a `Role` in each
+  watched namespace.
+- Rendering fails when an instance watches all namespaces while `rbac.create` is true and
+  `rbac.clusterRole` is false.
+
+#### Changed
+
+- Newt `1.22.0`.
+- The ServiceAccount token is mounted for instances with `kubernetes.enabled`, regardless
+  of `automountServiceAccountToken`.
 
 ### 1.6.1 - 2026-12-01
 
