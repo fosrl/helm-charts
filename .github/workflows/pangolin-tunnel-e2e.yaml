@@ -108,6 +108,7 @@ jobs:
       - name: Add Helm dependency repositories
         run: |
           helm repo add cloudnative-pg https://cloudnative-pg.github.io/charts
+          helm repo add traefik https://traefik.github.io/charts
           helm repo update
 
       - name: Build chart dependencies
@@ -154,6 +155,12 @@ jobs:
             -o jsonpath='{.items[0].spec.nodeName}')
           echo "Gerbil node: ${node}"
           # kind nodes are containers, so the node network namespace is inspectable directly.
+          # Gerbil creates wg0 only once it has fetched its config from Pangolin, and it has
+          # no readiness probe, so `helm --wait` can return before the interface exists.
+          for _ in $(seq 60); do
+            docker exec "${node}" ip route show | grep -q "wg0" && break
+            sleep 2
+          done
           if ! docker exec "${node}" ip link show wg0; then
             echo "ERROR: wg0 is absent from the node network namespace - the whole point of this mode"
             exit 1
