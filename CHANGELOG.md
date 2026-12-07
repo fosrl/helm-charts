@@ -232,6 +232,15 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### Unreleased
+
+#### Added
+
+- `siteInstances[].kubernetes.enabled` and `siteInstances[].kubernetes.namespace` let the
+  site create Pangolin resources from `pangolin.*` annotations on Kubernetes Services, with
+  the same RBAC and ServiceAccount token handling as the Newt chart. Needs a Pangolin CLI
+  release built on a Newt release with Kubernetes Service annotation support.
+
 ### 0.1.1 - 2026-12-01
 
 #### Fixed
@@ -260,6 +269,24 @@ This changelog is chart-scoped to support multiple charts over time.
 ---
 
 ## Newt Chart (`charts/newt`)
+
+### Unreleased
+
+#### Added
+
+- `newtInstances[].kubernetes.enabled` and `newtInstances[].kubernetes.namespace` let Newt
+  create Pangolin resources from `pangolin.*` annotations on Kubernetes Services. Needs a
+  Newt release with Kubernetes Service annotation support.
+- With `rbac.create: true` the chart grants read access to Services for instances that
+  use it: a `ClusterRole` with `rbac.clusterRole: true`, otherwise a `Role` in each
+  watched namespace.
+- Rendering fails when an instance watches all namespaces while `rbac.create` is true and
+  `rbac.clusterRole` is false.
+
+#### Changed
+
+- The ServiceAccount token is mounted for instances with `kubernetes.enabled`, regardless
+  of `automountServiceAccountToken`.
 
 ### 1.6.1 - 2026-12-01
 
