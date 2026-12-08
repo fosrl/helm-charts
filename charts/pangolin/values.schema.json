@@ -4268,8 +4268,12 @@
                         "dynamicRouters": {
                             "type": "object",
                             "properties": {
+                                "enabled": {
+                                    "description": "Route the dashboard host to Pangolin on the chart-managed Traefik.",
+                                    "type": "boolean"
+                                },
                                 "host": {
-                                    "description": "Example/default host used by generated dynamic router config.",
+                                    "description": "Hostname of the Pangolin dashboard. It must be the host of `pangolin.config.app.dashboard_url`.",
                                     "type": "string"
                                 }
                             }

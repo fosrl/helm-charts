@@ -1446,7 +1446,10 @@ traefik:
     # -- ACME CA directory URL.
     acmeCaServer: "https://acme-v02.api.letsencrypt.org/directory" # @schema type: string
     dynamicRouters:
-      # -- Example/default host used by generated dynamic router config.
+      # -- Route the dashboard host to Pangolin on the chart-managed Traefik.
+      enabled: true # @schema type: boolean
+      # -- Hostname of the Pangolin dashboard. It must be the host of
+      # `pangolin.config.app.dashboard_url`.
       host: example.com # @schema type: string
 
   cloudflare:

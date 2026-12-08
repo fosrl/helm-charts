@@ -125,6 +125,20 @@ Warning: Traefik ACME state is not persisted (traefik.persistence.enabled=false)
 {{- end }}
 {{- end }}
 
+{{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" .) "true" }}
+{{- $routerHost := trim (default "" .Values.traefik.config.dynamicRouters.host) }}
+{{- $dashboardUrlHost := include "pangolin.dashboardHostFromURL" . }}
+Dashboard routes: Traefik routes {{ $routerHost }} to Pangolin.
+{{- if and $dashboardUrlHost (ne (lower $dashboardUrlHost) (lower $routerHost)) }}
+WARNING: traefik.config.dynamicRouters.host ({{ $routerHost }}) is not the host of
+pangolin.config.app.dashboard_url ({{ $dashboardUrlHost }}), so Traefik does not route the
+dashboard URL.
+{{- end }}
+{{- else if eq (include "pangolin.traefik.chartManagedAnyMode" .) "true" }}
+Dashboard routes are turned off (traefik.config.dynamicRouters.enabled=false), so nothing
+in this release routes the dashboard host to Pangolin.
+{{- end }}
+
 {{- end }}
 
 {{- if eq .Values.database.mode "cloudnativepg" }}

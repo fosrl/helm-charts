@@ -1,0 +1,20 @@
+{{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" .) "true" }}
+{{- $root := . -}}
+{{- $metaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "traefik") | fromYaml) -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "pangolin.traefik.dynamicConfigMapName" $root }}
+  namespace: {{ include "pangolin.namespace" $root }}
+  labels:
+    {{- include "pangolin.labels" $root | nindent 4 }}
+    {{- include "pangolin.component.commonLabels" (dict "root" $root "component" "traefik") | nindent 4 }}
+    app.kubernetes.io/component: traefik-standalone
+  {{- if gt (len $metaAnns) 0 }}
+  annotations:
+    {{- toYaml $metaAnns | nindent 4 }}
+  {{- end }}
+data:
+  {{ include "pangolin.traefik.dynamicConfigFile" $root }}: |
+    {{- include "pangolin.traefik.dynamicConfig" $root | nindent 4 }}
+{{- end }}

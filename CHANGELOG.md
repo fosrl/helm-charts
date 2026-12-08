@@ -9,6 +9,15 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### Unreleased
+
+#### Fixed
+
+- The chart-managed Traefik routes the dashboard host to Pangolin in standalone mode
+  ([#83](https://github.com/fosrl/helm-charts/issues/83)). Check that
+  `traefik.config.dynamicRouters.host` is the host of `pangolin.config.app.dashboard_url`,
+  or set `traefik.config.dynamicRouters.enabled: false` if you route it yourself.
+
 ### 0.3.0 - 2026-12-08
 
 #### Fixed

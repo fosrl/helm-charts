@@ -6,7 +6,7 @@
 {{- $saName := include "pangolin.serviceAccountName" . -}}
 {{- $replicas := $tf.replicaCount | default 1 -}}
 {{- $depMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "traefik") | fromYaml) ($tf.deployment.annotations | default dict) -}}
-{{- $podMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) ($root.Values.global.additionalPodAnnotations | default dict) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "traefik") | fromYaml) ($tf.deployment.podAnnotations | default dict) -}}
+{{- $podMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) ($root.Values.global.additionalPodAnnotations | default dict) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "traefik") | fromYaml) ($tf.deployment.podAnnotations | default dict) (include "pangolin.traefik.podAnnotations" $root | fromYaml) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
