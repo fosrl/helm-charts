@@ -1,0 +1,60 @@
+suite: extraEnvFrom
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: does not render envFrom by default
+    set:
+      siteInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+
+  - it: renders global then instance envFrom sources
+    set:
+      global:
+        extraEnvFrom:
+          - configMapRef:
+              name: shared
+      siteInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          extraEnvFrom:
+            - secretRef:
+                name: app-secrets
+              prefix: APP_
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - configMapRef:
+                name: shared
+            - secretRef:
+                name: app-secrets
+              prefix: APP_
+
+  - it: renders envFrom with useCommandArgs
+    set:
+      siteInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          useCommandArgs: true
+          extraEnvFrom:
+            - secretRef:
+                name: app-secrets
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: app-secrets

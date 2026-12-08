@@ -76,6 +76,13 @@
                         "type": "string"
                     }
                 },
+                "extraEnvFrom": {
+                    "description": "Extra envFrom sources (Kubernetes EnvFromSource objects) added to every instance's main container, before the instance's own extraEnvFrom. Use it to load variables from Secrets or ConfigMaps, e.g. for ${VAR} references in pangolin.* Service annotations or blueprints. Variables set through env (including extraEnv) take precedence.",
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
                 "fullnameOverride": {
                     "description": "Fully override the computed fullname.",
                     "type": "string",
@@ -1281,6 +1288,13 @@
                         "description": "Extra environment variables to inject into the container",
                         "type": "object"
                     },
+                    "extraEnvFrom": {
+                        "description": "Extra envFrom sources (Kubernetes EnvFromSource objects) for the main container, added after global.extraEnvFrom. Example: [{secretRef: {name: my-secret}}, {configMapRef: {name: my-config}}]",
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
                     "extraVolumeMounts": {
                         "description": "Extra volume mounts to add (must be valid Kubernetes VolumeMount objects)",
                         "type": "array",
@@ -1338,6 +1352,10 @@
                             "namespace": {
                                 "description": "Only watch Services in this namespace (KUBERNETES_NAMESPACE env). Leave empty to watch all namespaces, which needs rbac.clusterRole=true when rbac.create=true.",
                                 "type": "string"
+                            },
+                            "ownNamespace": {
+                                "description": "Only watch Services in the namespace this instance is deployed to. Ignored when kubernetes.namespace is set. With rbac.create=true the chart grants read access to Services in that namespace only, so rbac.clusterRole is not needed.",
+                                "type": "boolean"
                             }
                         }
                     },

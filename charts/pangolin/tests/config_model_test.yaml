@@ -332,7 +332,7 @@ tests:
           pattern: "rate_limits:"
       - matchRegex:
           path: data["config.yml"]
-          pattern: "max_requests: 10"
+          pattern: "auth:\\n\\s+window_minutes: 1\\n\\s+max_requests: 500"
 
   - it: rate_limits section renders when enabled with custom global limit
     set:
@@ -541,24 +541,24 @@ tests:
           path: data["config.yml"]
           pattern: "disable_signup_without_invite: false"
 
-  - it: rate_limits auth max_requests defaults to 10 (brute-force protection)
+  - it: rate_limits auth max_requests matches Pangolin's default, so sign-in polling is not blocked (#74)
     template: templates/configmap-pangolin.yaml
     asserts:
       - matchRegex:
           path: data["config.yml"]
-          pattern: "auth:\\n\\s+window_minutes: 1\\n\\s+max_requests: 10"
+          pattern: "auth:\\n\\s+window_minutes: 1\\n\\s+max_requests: 500"
       - matchRegex:
           path: data["config.yml"]
           pattern: "global:\\n\\s+window_minutes: 1\\n\\s+max_requests: 500"
 
-  - it: empty auth rate_limits override keeps hardened auth max_requests fallback
+  - it: empty auth rate_limits override keeps the auth max_requests fallback
     set:
       pangolin.config.rate_limits.auth: {}
     template: templates/configmap-pangolin.yaml
     asserts:
       - matchRegex:
           path: data["config.yml"]
-          pattern: "auth:\\n\\s+window_minutes: 1\\n\\s+max_requests: 10"
+          pattern: "auth:\\n\\s+window_minutes: 1\\n\\s+max_requests: 500"
 
   - it: explicit auth rate_limits override can raise max_requests
     set:

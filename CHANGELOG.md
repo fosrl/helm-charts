@@ -9,6 +9,33 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### 0.3.0 - 2026-12-08
+
+#### Fixed
+
+- The default `pangolin.config.rate_limits.auth.max_requests` is `500`, Pangolin's own
+  default, instead of `10`. Clients poll once a second during browser sign-in, so the old
+  value blocked them ([#74](https://github.com/fosrl/helm-charts/issues/74)). If you set
+  this value yourself, keep it at 60 or more.
+
+#### Added
+
+- `pangolin.traefikConfigToken` requires a bearer token on `GET /api/v1/traefik-config`
+  (Pangolin's `traefik.config_token`). Off by default. The token comes from a Secret,
+  yours or a generated one. An init container writes it into `config.yml`, and the
+  chart-managed Traefik and pangolin-kube-controller send it. A Traefik you run yourself
+  must send it too. Traefik logs the token at log level `DEBUG`. Restart the Pangolin,
+  Traefik and controller workloads after changing it.
+
+#### Changed
+
+- Pangolin `1.28.1`.
+- `pangolin.config.flags.allow_local_site_internal_targets` is unset by default, so
+  Pangolin's own default applies. Pangolin 1.28.1 allows these targets on self-hosted
+  installs, which means they are no longer blocked unless you set the flag to `false`.
+- The Pangolin startup, liveness and readiness probes call `/api/v1/` instead of
+  `/api/v1/traefik-config`, which answers 401 to a probe once a token is set.
+
 ### 0.2.0 - 2026-12-07
 
 #### Upgrade notes
@@ -257,6 +284,21 @@ first.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### 0.3.0 - 2026-12-08
+
+#### Changed
+
+- Pangolin CLI `0.24.1`.
+
+#### Added
+
+- `global.extraEnvFrom` and `siteInstances[].extraEnvFrom` add `envFrom` sources (Secrets,
+  ConfigMaps) to the site container. Global sources come first. Variables set through
+  `env`, including `extraEnv`, take precedence.
+- `siteInstances[].kubernetes.ownNamespace` watches only the namespace the instance is
+  deployed to, with a `Role` there when `rbac.create` is true. `kubernetes.namespace` takes
+  precedence when both are set.
+
 ### 0.2.0 - 2026-12-07
 
 #### Changed
@@ -298,6 +340,23 @@ first.
 ---
 
 ## Newt Chart (`charts/newt`)
+
+### 1.8.0 - 2026-12-08
+
+#### Changed
+
+- Newt `1.22.1`.
+
+#### Added
+
+- `global.extraEnvFrom` and `newtInstances[].extraEnvFrom` add `envFrom` sources (Secrets,
+  ConfigMaps) to the Newt container, so variables such as those referenced as `${VAR}` in
+  `pangolin.*` Service annotations can be loaded without patching the Deployment. Global
+  sources come first. Variables set through `env`, including `extraEnv`, take precedence.
+- `newtInstances[].kubernetes.ownNamespace` watches only the namespace the instance is
+  deployed to. With `rbac.create: true` it gets a `Role` there and does not need
+  `rbac.clusterRole`. `kubernetes.namespace` takes precedence when both are set. The chart
+  passes the namespace as `KUBERNETES_NAMESPACE`, so it works with Newt `1.22.0`.
 
 ### 1.7.0 - 2026-12-07
 

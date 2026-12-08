@@ -484,6 +484,79 @@ imagePullSecrets:
 {{- end -}}
 {{- end -}}
 
+{{- /* traefik.config_token: a bearer token on GET /api/v1/traefik-config. */ -}}
+{{- define "pangolin.traefikToken.enabled" -}}
+{{- if ((.Values.pangolin).traefikConfigToken).enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefikToken.secretName" -}}
+{{- $tk := .Values.pangolin.traefikConfigToken -}}
+{{- $tk.existingSecretName | default ($tk.generated).name | default (printf "%s-traefik-token" (include "pangolin.fullname" . | trunc 49 | trimSuffix "-")) -}}
+{{- end -}}
+
+{{- define "pangolin.traefikToken.secretKey" -}}
+{{- $tk := .Values.pangolin.traefikConfigToken -}}
+{{- if $tk.existingSecretName -}}
+{{- $tk.existingSecretKey | default "TRAEFIK_CONFIG_TOKEN" -}}
+{{- else -}}
+{{- ($tk.generated).key | default "TRAEFIK_CONFIG_TOKEN" -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefikToken.value" -}}
+{{- $key := include "pangolin.traefikToken.secretKey" . -}}
+{{- $existing := lookup "v1" "Secret" (include "pangolin.namespace" .) (include "pangolin.traefikToken.secretName" .) -}}
+{{- if and $existing $existing.data (hasKey $existing.data $key) -}}
+{{- index $existing.data $key | b64dec -}}
+{{- else -}}
+{{- randAlphaNum (.Values.pangolin.traefikConfigToken.generated.length | default 48 | int) -}}
+{{- end -}}
+{{- end -}}
+
+{{- /* Env entry every consumer of the token shares. */ -}}
+{{- define "pangolin.traefikToken.env" -}}
+- name: PANGOLIN_TRAEFIK_CONFIG_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "pangolin.traefikToken.secretName" . }}
+      key: {{ include "pangolin.traefikToken.secretKey" . }}
+{{- end -}}
+
+{{- /* Pangolin reads the token only from config.yml, which this chart renders as a
+       ConfigMap. This init container writes the Secret's value into a copy of it. */ -}}
+{{- define "pangolin.traefikToken.initContainer" -}}
+{{- $wait := include "pangolin.wait.config" (dict "root" . "override" dict) | fromYaml -}}
+- name: render-config
+  image: {{ include "pangolin.wait.image" ($wait.image | default dict) | quote }}
+  imagePullPolicy: {{ $wait.image.pullPolicy | default "IfNotPresent" }}
+  env:
+    {{- include "pangolin.traefikToken.env" . | nindent 4 }}
+  command:
+    - /bin/sh
+    - -ec
+    - |
+      case "${PANGOLIN_TRAEFIK_CONFIG_TOKEN}" in
+        ""|*[!A-Za-z0-9._~+/=-]*)
+          echo "The Traefik config token is empty or has characters outside A-Z a-z 0-9 . _ ~ + / = -" >&2
+          exit 1 ;;
+      esac
+      sed "s|__PANGOLIN_TRAEFIK_CONFIG_TOKEN__|${PANGOLIN_TRAEFIK_CONFIG_TOKEN}|" /config-source/config.yml > /config-rendered/config.yml
+  volumeMounts:
+    - name: pangolin-config
+      mountPath: /config-source
+      readOnly: true
+    - name: pangolin-config-rendered
+      mountPath: /config-rendered
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+{{- end -}}
+
 {{- define "pangolin.privateConfig.secretName" -}}
 {{- $pc := .Values.pangolin.privateConfig | default dict -}}
 {{- if (get $pc "existingSecretName") -}}
@@ -836,6 +909,9 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
       containerPort: {{ $cfg.adminPort | default 8085 }}
       protocol: TCP
   {{- $env := include "pangolin.traefikEnv" $root | trim }}
+  {{- if and (eq (include "pangolin.traefikToken.enabled" $root) "true") (eq (include "pangolin.traefik.httpProviderEnabled" $root) "true") }}
+  {{- $env = printf "%s\n%s" (include "pangolin.traefikToken.env" $root) $env | trim }}
+  {{- end }}
   {{- if $env }}
   env:
     {{- $env | nindent 4 }}
@@ -1126,6 +1202,10 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 {{- if eq (include "pangolin.traefik.httpProviderEnabled" $root) "true" }}
 - --providers.http.endpoint={{ include "pangolin.traefik.configEndpoint" $root }}
 - --providers.http.pollinterval={{ (($tf.config).httpProvider | default dict).pollInterval | default "5s" }}
+{{- if eq (include "pangolin.traefikToken.enabled" $root) "true" }}
+{{- /* Kubernetes expands $(VAR) from the container env, so the token stays out of the Pod spec. */}}
+- --providers.http.headers.Authorization=Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+{{- end }}
 {{- end }}
 {{- if $badger.enabled }}
 - --experimental.plugins.badger.modulename={{ $badger.moduleName | default "github.com/fosrl/badger" }}
@@ -1135,6 +1215,21 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 
 {{- define "pangolin.validate" -}}
 {{- $root := . -}}
+
+{{- if eq (include "pangolin.traefikToken.enabled" $root) "true" -}}
+{{- $tk := $root.Values.pangolin.traefikConfigToken -}}
+{{- if and (not $tk.existingSecretName) (not ($tk.generated).create) -}}
+{{- fail "PANGOLIN-090: pangolin.traefikConfigToken.enabled=true needs pangolin.traefikConfigToken.existingSecretName or generated.create=true." -}}
+{{- end -}}
+{{- if and (not $tk.existingSecretName) (not $root.Values.pangolin.configFile.enabled) -}}
+{{- fail "PANGOLIN-091: with pangolin.configFile.enabled=false the chart cannot write the token into config.yml. Set pangolin.traefikConfigToken.existingSecretName and put the same value in your own config.yml as traefik.config_token." -}}
+{{- end -}}
+{{- range $name, $probe := ($root.Values.pangolin.probes | default dict) -}}
+{{- if and $probe (contains "/traefik-config" ((($probe).httpGet).path | default "")) -}}
+{{- fail (printf "PANGOLIN-092: pangolin.probes.%s calls the traefik-config endpoint, which answers 401 without the token. Use path /api/v1/." $name) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 
 {{- if and (eq $root.Values.deployment.mode "single") (eq $root.Values.deployment.type "controller") (not $root.Values.controller.enabled) -}}
 {{- fail "PANGOLIN-016: deployment.mode=single with deployment.type=controller requires controller.enabled=true." -}}

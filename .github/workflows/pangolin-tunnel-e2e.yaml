@@ -124,6 +124,31 @@ jobs:
             -f .github/e2e/values-host-gateway.yaml \
             --wait --timeout 10m
 
+      # Traefik's own probe only pings Traefik, so `helm --wait` passes even when every
+      # config poll is refused.
+      - name: Only a caller with the token may read the Traefik config
+        run: |
+          set -euo pipefail
+          status=$(kubectl -n pangolin-e2e exec deploy/pangolin -c pangolin -- \
+            node -e 'fetch("http://127.0.0.1:3001/api/v1/traefik-config").then(r => console.log(r.status))')
+          if [ "${status}" != "401" ]; then
+            echo "ERROR: expected 401 without a token, got ${status}"
+            exit 1
+          fi
+          # Restarted now that Pangolin is ready, so any provider error is a real one.
+          kubectl -n pangolin-e2e rollout restart deploy/pangolin-traefik
+          kubectl -n pangolin-e2e rollout status deploy/pangolin-traefik --timeout=5m
+          sleep 30
+          pod=$(kubectl -n pangolin-e2e get pods -l app.kubernetes.io/component=traefik-standalone \
+            --sort-by=.metadata.creationTimestamp -o name | tail -n 1)
+          kubectl -n pangolin-e2e logs "${pod}" > /tmp/traefik.log
+          if grep -q "Provider error" /tmp/traefik.log; then
+            echo "ERROR: Traefik cannot read its configuration from Pangolin"
+            grep "Provider error" /tmp/traefik.log | tail -n 5
+            exit 1
+          fi
+          echo "401 without a token, and Traefik reads the config with it."
+
       - name: Gerbil must run in the node network namespace
         run: |
           set -euo pipefail

@@ -330,9 +330,10 @@ Every consumer - security context, env and CLI args - reads this one helper so t
 {{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}
 - name: KUBERNETES_ENABLED
   value: "true"
-{{- if $inst.kubernetes.namespace }}
+{{- $k8sNs := include "pangolin-cli.instance.kubernetesNamespace" (dict "root" $root "inst" $inst) }}
+{{- if $k8sNs }}
 - name: KUBERNETES_NAMESPACE
-  value: {{ $inst.kubernetes.namespace | quote }}
+  value: {{ $k8sNs | quote }}
 {{- end }}
 {{- end }}
 {{- if and (kindIs "map" $inst.updown) $inst.updown.enabled }}
@@ -514,7 +515,7 @@ Every consumer - security context, env and CLI args - reads this one helper so t
 {{- if $root.Values.global.health.enabled }}{{- $args = append $args (printf "--health-file=%s" (default $root.Values.global.health.path $inst.healthFile)) }}{{- end }}
 {{- if $dockerSocket.enabled }}{{- $args = append $args (printf "--docker-socket=%s" $dockerSocket.path) }}{{- end }}
 {{- if and $dockerSocket.enabled $dockerSocket.enforceNetworkValidation }}{{- $args = append $args "--docker-enforce-network-validation" }}{{- end }}
-{{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}{{- $args = append $args "--kubernetes" }}{{- if $inst.kubernetes.namespace }}{{- $args = append $args (printf "--kubernetes-namespace=%s" $inst.kubernetes.namespace) }}{{- end }}{{- end }}
+{{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled }}{{- $args = append $args "--kubernetes" }}{{- $k8sNs := include "pangolin-cli.instance.kubernetesNamespace" (dict "root" $root "inst" $inst) }}{{- if $k8sNs }}{{- $args = append $args (printf "--kubernetes-namespace=%s" $k8sNs) }}{{- end }}{{- end }}
 {{- if $updown.enabled }}{{- $args = append $args (printf "--updown=%s/%s" (default "/opt/pangolin/updown" $updown.mountPath) (default "updown.sh" $updown.fileName)) }}{{- end }}
 {{- if $mtls.enabled }}{{- $args = append $args (printf "--tls-client-cert=%s" $mtls.certPath) }}{{- end }}
 {{- if $inst.port }}{{- $args = append $args (printf "--port=%s" $inst.port) }}{{- end }}
@@ -573,6 +574,36 @@ args:
 {{- end }}
 
 {{- /* Merged extra envs: instance overrides global; stable key order */ -}}
+{{- /*
+  Helper: pangolin-cli.instance.kubernetesNamespace
+  The namespace an instance watches for annotated Services: kubernetes.namespace, else the
+  instance's own namespace when kubernetes.ownNamespace is set. Empty means all namespaces,
+  or Kubernetes Service discovery is off.
+*/ -}}
+{{- define "pangolin-cli.instance.kubernetesNamespace" -}}
+{{- $inst := .inst -}}
+{{- if and (kindIs "map" $inst.kubernetes) $inst.kubernetes.enabled -}}
+{{- if $inst.kubernetes.namespace -}}
+{{- $inst.kubernetes.namespace -}}
+{{- else if $inst.kubernetes.ownNamespace -}}
+{{- include "pangolin-cli.effectiveNamespace" . -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- /*
+  Helper: pangolin-cli.instance.extraEnvFrom
+  Renders envFrom for the main container: global.extraEnvFrom followed by the instance's
+  extraEnvFrom. Entries in env (including extraEnv) take precedence over envFrom.
+*/ -}}
+{{- define "pangolin-cli.instance.extraEnvFrom" -}}
+{{- $all := concat (default (list) .root.Values.global.extraEnvFrom) (default (list) .inst.extraEnvFrom) -}}
+{{- if $all }}
+envFrom:
+  {{- toYaml $all | nindent 2 }}
+{{- end }}
+{{- end -}}
+
 {{- define "pangolin-cli.instance.extraEnv" -}}
 {{- $root := .root -}}
 {{- $inst := .inst -}}

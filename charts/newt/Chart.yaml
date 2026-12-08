@@ -1,6 +1,6 @@
 apiVersion: v2
-version: 1.7.0
-appVersion: "1.22.0"
+version: 1.8.0
+appVersion: "1.22.1"
 kubeVersion: ">=1.30.14-0"
 name: newt
 description: Helm chart to deploy Newt (fosrl/newt) client instance
@@ -23,20 +23,22 @@ annotations:
   artifacthub.io/category: networking
   artifacthub.io/changes: |
     - kind: changed
-      description: "Newt 1.22.0."
+      description: "Newt 1.22.1."
     - kind: added
-      description: "newtInstances[].kubernetes creates Pangolin resources from pangolin.* annotations on Kubernetes Services, with matching read-only RBAC."
+      description: "global.extraEnvFrom and newtInstances[].extraEnvFrom add envFrom sources to the Newt container."
+    - kind: added
+      description: "newtInstances[].kubernetes.ownNamespace watches only the instance's own namespace."
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/images: |
     - name: newt-dockerhub
-      image: docker.io/fosrl/newt:1.22.0
+      image: docker.io/fosrl/newt:1.22.1
       whitelisted: false
       platforms:
         - linux/amd64
         - linux/arm64
         - linux/arm/v7
     - name: newt-ghcr
-      image: ghcr.io/fosrl/newt:1.22.0
+      image: ghcr.io/fosrl/newt:1.22.1
       whitelisted: false
       platforms:
         - linux/amd64

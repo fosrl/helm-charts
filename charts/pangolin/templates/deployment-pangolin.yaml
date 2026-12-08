@@ -80,8 +80,14 @@ spec:
       {{- $dbWaitUserEnabled := ternary (index $dbWait "enabled") true (hasKey $dbWait "enabled") -}}
       {{- $dbWaitEnabled := and (ne (include "pangolin.db.mode" $root) "sqlite") $dbWaitUserEnabled -}}
       {{- $dbWaitHost := include "pangolin.db.waitHost" $root | trim -}}
-      {{- if and $dbWaitEnabled $dbWaitHost }}
+      {{- $renderToken := and (eq (include "pangolin.traefikToken.enabled" $root) "true") $pangolin.configFile.enabled }}
+      {{- if or $renderToken (and $dbWaitEnabled $dbWaitHost) }}
       initContainers:
+      {{- end }}
+      {{- if $renderToken }}
+        {{- include "pangolin.traefikToken.initContainer" $root | nindent 8 }}
+      {{- end }}
+      {{- if and $dbWaitEnabled $dbWaitHost }}
         - name: wait-for-db
           image: {{ include "pangolin.wait.image" ($dbWait.image | default dict) | quote }}
           imagePullPolicy: {{ $dbWait.image.pullPolicy | default "IfNotPresent" }}
@@ -161,7 +167,7 @@ spec:
               mountPath: {{ include "pangolin.sqlite.mountPath" $root | quote }}
             {{- end }}
             {{- if $pangolin.configFile.enabled }}
-            - name: pangolin-config
+            - name: {{ if $renderToken }}pangolin-config-rendered{{ else }}pangolin-config{{ end }}
               mountPath: /app/config/config.yml
               subPath: config.yml
               readOnly: true
@@ -230,6 +236,10 @@ spec:
         - name: pangolin-config
           configMap:
             name: {{ include "pangolin.fullname" $root }}-config
+        {{- end }}
+        {{- if $renderToken }}
+        - name: pangolin-config-rendered
+          emptyDir: {}
         {{- end }}
         {{- if $pangolin.privateConfig.enabled }}
         - name: pangolin-private-config

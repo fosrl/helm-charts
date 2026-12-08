@@ -659,6 +659,33 @@ pangolin:
       # -- Random generated secret length in bytes.
       length: 64 # @schema type: integer ; minimum: 16
 
+  # Bearer token for GET /api/v1/traefik-config (Pangolin's traefik.config_token).
+  # That endpoint returns every org's Traefik config, including custom request header
+  # values and gateway trust tokens, and without a token anything that can reach the
+  # internal API port can read it.
+  traefikConfigToken:
+    # -- Require a bearer token on GET /api/v1/traefik-config. The chart gives it to
+    # Pangolin, to the chart-managed Traefik and to pangolin-kube-controller. A Traefik
+    # you run yourself must send it in its HTTP provider `headers`.
+    # Requires Pangolin >= 1.27.2. Traefik prints its static configuration, token
+    # included, when `traefik.config.logLevel` is DEBUG.
+    enabled: false # @schema type: boolean
+    # -- Existing Secret containing the token. Allowed characters: A-Z a-z 0-9 . _ ~ + / = -
+    existingSecretName: "" # @schema type: string
+    # -- Key name inside the existing Secret.
+    existingSecretKey: TRAEFIK_CONFIG_TOKEN # @schema type: string
+    generated:
+      # -- Create a chart-managed Secret when no existing Secret is supplied. The value is
+      # kept across upgrades by looking up the Secret in the cluster, so use
+      # `existingSecretName` with tools that render without cluster access.
+      create: true # @schema type: boolean
+      # -- Name of the generated Secret. Defaults to "<fullname>-traefik-token" when empty.
+      name: "" # @schema type: string
+      # -- Key name used inside the generated Secret.
+      key: TRAEFIK_CONFIG_TOKEN # @schema type: string
+      # -- Random generated token length.
+      length: 48 # @schema type: integer ; minimum: 32
+
   # -- Pangolin application config rendered into /app/config/config.yml.
   # Keys and structure follow the Pangolin 1.22.x configSchema (snake_case).
   config:
@@ -856,9 +883,9 @@ pangolin:
       # -- Disable the placeholder page served for private HTTP resources.
       disable_private_http_placeholder: false # @schema type: boolean
       # -- Let local site targets point at Pangolin's own services, loopback and
-      # link-local addresses. Pangolin blocks these by default and stops routing
-      # existing targets of that kind. Requires Pangolin >= 1.27.2.
-      allow_local_site_internal_targets: false # @schema type: boolean
+      # link-local addresses. Unset (null) keeps Pangolin's default, which is to allow
+      # them on self-hosted installs since 1.28.1. Set false to block them.
+      allow_local_site_internal_targets: null # @schema type: [boolean, null]
 
     # ---------- traefik section ----------
     traefik:
@@ -894,9 +921,7 @@ pangolin:
     # ---------- rate_limits section (optional) ----------
     rate_limits:
       # -- Include the rate_limits section in the rendered config.yml.
-      # Enabled by default for a security-hardened baseline. Upstream does not
-      # enable rate limits by default; the chart enables them to protect against
-      # brute-force and denial-of-service attacks.
+      # The defaults below match Pangolin's own.
       enabled: true # @schema type: boolean
       global:
         # -- Window size in minutes for the global rate limit bucket.
@@ -908,11 +933,11 @@ pangolin:
       auth:
         # -- Window size in minutes for the authentication rate limit bucket.
         window_minutes: 1 # @schema type: integer ; minimum: 1
-        # -- Maximum auth requests per window per client. Set to 10 to mitigate
-        # brute-force login attacks. Upstream default is 500; the chart uses a
-        # stricter value for auth endpoints. Adjust upward only if legitimate
-        # automation requires more auth requests per window.
-        max_requests: 10 # @schema type: integer ; minimum: 1
+        # -- Maximum requests per window per client and path on the auth routes.
+        # Pangolin applies its own stricter limits to login, 2FA, password reset and
+        # similar routes. Keep this at 60 per minute or more: clients poll once a second
+        # during browser sign-in.
+        max_requests: 500 # @schema type: integer ; minimum: 1
 
     # ---------- email section (optional) ----------
     # smtp_pass is never stored in the ConfigMap; set EMAIL_SMTP_PASS env var instead.
@@ -1100,7 +1125,7 @@ pangolin:
   probes:
     startup:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 10
       periodSeconds: 10
@@ -1108,7 +1133,7 @@ pangolin:
       failureThreshold: 60
     liveness:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 10
       periodSeconds: 10
@@ -1116,7 +1141,7 @@ pangolin:
       failureThreshold: 3
     readiness:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 5
       periodSeconds: 10

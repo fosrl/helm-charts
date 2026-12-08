@@ -1,0 +1,249 @@
+suite: Traefik config token
+templates:
+  - templates/configmap-pangolin.yaml
+  - templates/configmap-controller.yaml
+  - templates/secrets.yaml
+  - templates/deployment-pangolin.yaml
+  - templates/deployment-controller.yaml
+  - templates/deployment-gerbil.yaml
+  - templates/deployment-traefik.yaml
+  - templates/deployment-single.yaml
+  - templates/validate.yaml
+tests:
+  - it: is off by default
+    template: templates/configmap-pangolin.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config.yml"]
+          pattern: "config_token"
+
+  - it: probes an endpoint that never needs the token
+    template: templates/deployment-pangolin.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /api/v1/
+
+  - it: keeps the token out of the ConfigMap
+    template: templates/configmap-pangolin.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["config.yml"]
+          pattern: 'traefik:\n  config_token: "__PANGOLIN_TRAEFIK_CONFIG_TOKEN__"\n  http_entrypoint'
+
+  - it: still sets the token when the traefik section is disabled
+    template: templates/configmap-pangolin.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.config.traefik.enabled: false
+    asserts:
+      - matchRegex:
+          path: data["config.yml"]
+          pattern: 'traefik:\n  config_token: "__PANGOLIN_TRAEFIK_CONFIG_TOKEN__"'
+
+  - it: writes the Secret value into config.yml before Pangolin starts
+    template: templates/deployment-pangolin.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      database.mode: sqlite
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: render-config
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: PANGOLIN_TRAEFIK_CONFIG_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-pangolin-traefik-token
+                key: TRAEFIK_CONFIG_TOKEN
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: pangolin-config-rendered
+            mountPath: /app/config/config.yml
+            subPath: config.yml
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: pangolin-config-rendered
+            emptyDir: {}
+
+  - it: runs next to the database wait
+    template: templates/deployment-pangolin.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: render-config
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: wait-for-db
+
+  - it: sends the header from the controller and its wait container
+    template: templates/deployment-controller.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      deployment.type: controller
+      controller.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_AUTH_HEADER
+            value: Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+      - equal:
+          path: spec.template.spec.initContainers[0].env[0].name
+          value: PANGOLIN_TRAEFIK_CONFIG_TOKEN
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'Authorization: Bearer \$\{PANGOLIN_TRAEFIK_CONFIG_TOKEN\}'
+
+  - it: leaves a CONFIG_AUTH_HEADER from extraEnv alone
+    template: templates/deployment-controller.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      deployment.type: controller
+      controller.enabled: true
+      controller.extraEnv:
+        CONFIG_AUTH_HEADER: Bearer mine
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_AUTH_HEADER
+            value: Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_AUTH_HEADER
+            value: Bearer mine
+
+  - it: gives the header to the Traefik in the Gerbil Pod
+    template: templates/deployment-gerbil.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      deployment.type: standalone
+      traefik.enabled: true
+      traefik.config.letsencryptEmail: ops@example.test
+      traefik.config.dynamicRouters.host: pangolin.example.test
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.http.headers.Authorization=Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+      - equal:
+          path: spec.template.spec.containers[1].env[0].name
+          value: PANGOLIN_TRAEFIK_CONFIG_TOKEN
+
+  - it: gives the header to a Traefik in its own Deployment
+    template: templates/deployment-traefik.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.traefikConfigToken.existingSecretName: my-token
+      pangolin.traefikConfigToken.existingSecretKey: token
+      deployment.type: standalone
+      traefik.enabled: true
+      traefik.config.letsencryptEmail: ops@example.test
+      traefik.config.dynamicRouters.host: pangolin.example.test
+      traefik.runInGerbilPod: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.http.headers.Authorization=Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PANGOLIN_TRAEFIK_CONFIG_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: my-token
+                key: token
+
+  - it: sends nothing when the HTTP provider is off
+    template: templates/deployment-traefik.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      deployment.type: standalone
+      traefik.enabled: true
+      traefik.config.letsencryptEmail: ops@example.test
+      traefik.config.dynamicRouters.host: pangolin.example.test
+      traefik.runInGerbilPod: false
+      traefik.config.httpProvider.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.http.headers.Authorization=Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)
+      - notExists:
+          path: spec.template.spec.containers[0].env
+
+  - it: wires the single-mode Pod
+    template: templates/deployment-single.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      deployment.mode: single
+      deployment.type: standalone
+      traefik.enabled: true
+      traefik.config.letsencryptEmail: ops@example.test
+      traefik.config.dynamicRouters.host: pangolin.example.test
+      database.mode: sqlite
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: render-config
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: pangolin-config-rendered
+            emptyDir: {}
+
+  - it: creates a Secret for a generated token
+    template: templates/secrets.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-traefik-token
+    asserts:
+      - exists:
+          path: data.TRAEFIK_CONFIG_TOKEN
+
+  - it: creates no Secret when one is supplied
+    template: templates/secrets.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.traefikConfigToken.existingSecretName: my-token
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: needs somewhere to get the token from
+    template: templates/validate.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.traefikConfigToken.generated.create: false
+    asserts:
+      - failedTemplate:
+          errorPattern: PANGOLIN-090
+
+  - it: needs an existing Secret when the chart does not own config.yml
+    template: templates/validate.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.configFile.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: PANGOLIN-091
+
+  - it: rejects a probe that would get 401
+    template: templates/validate.yaml
+    set:
+      pangolin.traefikConfigToken.enabled: true
+      pangolin.probes.readiness.httpGet.path: /api/v1/traefik-config
+    asserts:
+      - failedTemplate:
+          errorPattern: PANGOLIN-092

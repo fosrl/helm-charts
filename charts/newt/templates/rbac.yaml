@@ -16,7 +16,8 @@
 {{- /*
   Kubernetes Service discovery (newtInstances[].kubernetes.enabled) needs read access to Services.
   $k8sAny: at least one instance has it enabled.
-  $k8sAll: at least one such instance watches all namespaces (no kubernetes.namespace).
+  $k8sAll: at least one such instance watches all namespaces (no kubernetes.namespace or
+  kubernetes.ownNamespace).
   $k8sNamespaces: watched namespace -> ServiceAccounts ("<namespace>/<name>") of the instances that watch it.
   $k8sSubjects: ServiceAccounts of every instance with it enabled, for the ClusterRoleBinding.
   The ServiceAccount is chosen the same way as in deployment.yaml, so instances with their own
@@ -38,15 +39,16 @@
 {{- if $useInstSA }}{{- $saName = include "newt.instance.serviceAccountName" (dict "root" $root "inst" $inst) -}}{{- end -}}
 {{- $subject := printf "%s/%s" (include "newt.effectiveNamespace" (dict "root" $root "inst" $inst)) $saName -}}
 {{- $k8sSubjects = uniq (append $k8sSubjects $subject) -}}
-{{- if $inst.kubernetes.namespace }}
-{{- $_ := set $k8sNamespaces $inst.kubernetes.namespace (uniq (append (default (list) (get $k8sNamespaces $inst.kubernetes.namespace)) $subject)) -}}
+{{- $watchedNs := include "newt.instance.kubernetesNamespace" (dict "root" $root "inst" $inst) -}}
+{{- if $watchedNs }}
+{{- $_ := set $k8sNamespaces $watchedNs (uniq (append (default (list) (get $k8sNamespaces $watchedNs)) $subject)) -}}
 {{- else }}
 {{- $k8sAll = true -}}
 {{- end }}
 {{- end }}
 {{- end }}
 {{- if and $k8sAll (not .Values.rbac.clusterRole) }}
-{{- fail "newtInstances[].kubernetes.enabled without kubernetes.namespace watches Services in all namespaces, which needs rbac.clusterRole=true. Set kubernetes.namespace, enable rbac.clusterRole, or set rbac.create=false and manage the RBAC yourself." }}
+{{- fail "newtInstances[].kubernetes.enabled without kubernetes.namespace or kubernetes.ownNamespace watches Services in all namespaces, which needs rbac.clusterRole=true. Set kubernetes.namespace or kubernetes.ownNamespace, enable rbac.clusterRole, or set rbac.create=false and manage the RBAC yourself." }}
 {{- end }}
 {{- if .Values.rbac.clusterRole }}
 {{- /* ClusterRole/ClusterRoleBinding - cluster-scoped, no namespace needed */ -}}

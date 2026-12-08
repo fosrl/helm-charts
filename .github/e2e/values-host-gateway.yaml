@@ -22,6 +22,10 @@ namespace:
   create: false
 
 pangolin:
+  # Exercises the init container that writes the token into config.yml, and Traefik
+  # authenticating to Pangolin with it.
+  traefikConfigToken:
+    enabled: true
   config:
     app:
       dashboard_url: https://pangolin.example.test
