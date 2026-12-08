@@ -8,6 +8,14 @@ tests:
           path: data["config.yml"]
           pattern: "allow_local_site_internal_targets"
 
+  - it: writes an explicit false, which Pangolin 1.28.1 no longer assumes
+    set:
+      pangolin.config.flags.allow_local_site_internal_targets: false
+    asserts:
+      - matchRegex:
+          path: data["config.yml"]
+          pattern: "allow_local_site_internal_targets: false"
+
   - it: renders allow_local_site_internal_targets when enabled
     set:
       pangolin.config.flags.allow_local_site_internal_targets: true
