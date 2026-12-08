@@ -659,6 +659,33 @@ pangolin:
       # -- Random generated secret length in bytes.
       length: 64 # @schema type: integer ; minimum: 16
 
+  # Bearer token for GET /api/v1/traefik-config (Pangolin's traefik.config_token).
+  # That endpoint returns every org's Traefik config, including custom request header
+  # values and gateway trust tokens, and without a token anything that can reach the
+  # internal API port can read it.
+  traefikConfigToken:
+    # -- Require a bearer token on GET /api/v1/traefik-config. The chart gives it to
+    # Pangolin, to the chart-managed Traefik and to pangolin-kube-controller. A Traefik
+    # you run yourself must send it in its HTTP provider `headers`.
+    # Requires Pangolin >= 1.27.2. Traefik prints its static configuration, token
+    # included, when `traefik.config.logLevel` is DEBUG.
+    enabled: false # @schema type: boolean
+    # -- Existing Secret containing the token. Allowed characters: A-Z a-z 0-9 . _ ~ + / = -
+    existingSecretName: "" # @schema type: string
+    # -- Key name inside the existing Secret.
+    existingSecretKey: TRAEFIK_CONFIG_TOKEN # @schema type: string
+    generated:
+      # -- Create a chart-managed Secret when no existing Secret is supplied. The value is
+      # kept across upgrades by looking up the Secret in the cluster, so use
+      # `existingSecretName` with tools that render without cluster access.
+      create: true # @schema type: boolean
+      # -- Name of the generated Secret. Defaults to "<fullname>-traefik-token" when empty.
+      name: "" # @schema type: string
+      # -- Key name used inside the generated Secret.
+      key: TRAEFIK_CONFIG_TOKEN # @schema type: string
+      # -- Random generated token length.
+      length: 48 # @schema type: integer ; minimum: 32
+
   # -- Pangolin application config rendered into /app/config/config.yml.
   # Keys and structure follow the Pangolin 1.22.x configSchema (snake_case).
   config:
@@ -1100,7 +1127,7 @@ pangolin:
   probes:
     startup:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 10
       periodSeconds: 10
@@ -1108,7 +1135,7 @@ pangolin:
       failureThreshold: 60
     liveness:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 10
       periodSeconds: 10
@@ -1116,7 +1143,7 @@ pangolin:
       failureThreshold: 3
     readiness:
       httpGet:
-        path: /api/v1/traefik-config
+        path: /api/v1/
         port: internal-api
       initialDelaySeconds: 5
       periodSeconds: 10

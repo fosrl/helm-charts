@@ -3855,6 +3855,45 @@
                         }
                     }
                 },
+                "traefikConfigToken": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Require a bearer token on GET /api/v1/traefik-config. The chart gives it to Pangolin, to the chart-managed Traefik and to pangolin-kube-controller. A Traefik you run yourself must send it in its HTTP provider `headers`. Requires Pangolin \u003e= 1.27.2. Traefik prints its static configuration, token included, when `traefik.config.logLevel` is DEBUG.",
+                            "type": "boolean"
+                        },
+                        "existingSecretKey": {
+                            "description": "Key name inside the existing Secret.",
+                            "type": "string"
+                        },
+                        "existingSecretName": {
+                            "description": "Existing Secret containing the token. Allowed characters: A-Z a-z 0-9 . _ ~ + / = -",
+                            "type": "string"
+                        },
+                        "generated": {
+                            "type": "object",
+                            "properties": {
+                                "create": {
+                                    "description": "Create a chart-managed Secret when no existing Secret is supplied. The value is kept across upgrades by looking up the Secret in the cluster, so use `existingSecretName` with tools that render without cluster access.",
+                                    "type": "boolean"
+                                },
+                                "key": {
+                                    "description": "Key name used inside the generated Secret.",
+                                    "type": "string"
+                                },
+                                "length": {
+                                    "description": "Random generated token length.",
+                                    "type": "integer",
+                                    "minimum": 32
+                                },
+                                "name": {
+                                    "description": "Name of the generated Secret. Defaults to \"\u003cfullname\u003e-traefik-token\" when empty.",
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
                 "workloadType": {
                     "description": "Workload kind for Pangolin in multi mode.",
                     "type": "string",

@@ -106,6 +106,10 @@ spec:
         - name: wait-for-pangolin-config
           image: {{ include "pangolin.wait.image" ($controllerWait.image | default dict) | quote }}
           imagePullPolicy: {{ $controllerWait.image.pullPolicy | default "IfNotPresent" }}
+          {{- if eq (include "pangolin.traefikToken.enabled" $root) "true" }}
+          env:
+            {{- include "pangolin.traefikToken.env" $root | nindent 12 }}
+          {{- end }}
           command:
             - /bin/sh
             - -c
@@ -115,19 +119,23 @@ spec:
               INTERVAL_SECONDS={{ $controllerWait.intervalSeconds | default 5 }}
               STABLE_SECONDS={{ $controllerWait.stableSeconds | default 30 }}
               CONFIG_TLS_SKIP_VERIFY={{ ternary "true" "false" ($root.Values.controller.config.configTlsSkipVerify | default false) | quote }}
+              set --
+              if [ -n "${PANGOLIN_TRAEFIK_CONFIG_TOKEN:-}" ]; then
+                set -- -H "Authorization: Bearer ${PANGOLIN_TRAEFIK_CONFIG_TOKEN}"
+              fi
               elapsed=0
               stable=0
               while [ "${elapsed}" -lt "${TIMEOUT_SECONDS}" ]; do
                 ready="false"
                 if [ "${CONFIG_TLS_SKIP_VERIFY}" = "true" ]; then
-                  if curl -k -fsS --max-time 5 "${ENDPOINT}" >/dev/null 2>&1; then
+                  if curl -k -fsS --max-time 5 "$@" "${ENDPOINT}" >/dev/null 2>&1; then
                     ready="true"
                   fi
                 elif [ -f /etc/pangolin/tls/ca.crt ]; then
-                  if curl --cacert /etc/pangolin/tls/ca.crt -fsS --max-time 5 "${ENDPOINT}" >/dev/null 2>&1; then
+                  if curl --cacert /etc/pangolin/tls/ca.crt -fsS --max-time 5 "$@" "${ENDPOINT}" >/dev/null 2>&1; then
                     ready="true"
                   fi
-                elif curl -fsS --max-time 5 "${ENDPOINT}" >/dev/null 2>&1; then
+                elif curl -fsS --max-time 5 "$@" "${ENDPOINT}" >/dev/null 2>&1; then
                   ready="true"
                 fi
                 if [ "${ready}" = "true" ]; then
@@ -167,8 +175,16 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "pangolin.controller.configMapName" $root }}
-          {{- if $ctrl.extraEnv }}
+          {{- $sendToken := eq (include "pangolin.traefikToken.enabled" $root) "true" }}
+          {{- if or $sendToken $ctrl.extraEnv }}
           env:
+          {{- if $sendToken }}
+          {{- include "pangolin.traefikToken.env" $root | nindent 10 }}
+          {{- if not (hasKey ($ctrl.extraEnv | default dict) "CONFIG_AUTH_HEADER") }}
+          - name: CONFIG_AUTH_HEADER
+            value: "Bearer $(PANGOLIN_TRAEFIK_CONFIG_TOKEN)"
+          {{- end }}
+          {{- end }}
           {{- range $k, $v := $ctrl.extraEnv }}
           - name: {{ $k }}
             value: {{ $v | quote }}

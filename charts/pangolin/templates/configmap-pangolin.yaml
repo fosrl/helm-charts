@@ -144,9 +144,17 @@ data:
       {{- if $flags.allow_local_site_internal_targets }}
       allow_local_site_internal_targets: {{ $flags.allow_local_site_internal_targets }}
       {{- end }}
+    {{- $tokenEnabled := eq (include "pangolin.traefikToken.enabled" $root) "true" }}
+    {{- if and $tokenEnabled (not (and $cfg.traefik $cfg.traefik.enabled)) }}
+    traefik:
+      config_token: "__PANGOLIN_TRAEFIK_CONFIG_TOKEN__"
+    {{- end }}
     {{- if and $cfg.traefik $cfg.traefik.enabled }}
     {{- $traefik := $cfg.traefik }}
     traefik:
+      {{- if $tokenEnabled }}
+      config_token: "__PANGOLIN_TRAEFIK_CONFIG_TOKEN__"
+      {{- end }}
       http_entrypoint: {{ $traefik.http_entrypoint | default "web" | quote }}
       https_entrypoint: {{ $traefik.https_entrypoint | default "websecure" | quote }}
       cert_resolver: {{ $traefik.cert_resolver | default "letsencrypt" | quote }}
