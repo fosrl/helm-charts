@@ -43,6 +43,49 @@ tests:
           path: spec.template.spec.containers[1].args
           content: --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
 
+  - it: uses the configured DNS challenge provider and extra env
+    set:
+      traefik.config.acmeDnsProvider: gcloud
+      traefik.config.acmeDelayBeforeCheck: 30
+      traefik.extraEnv.GCE_PROJECT: dns-project
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=gcloud
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.propagation.delaybeforechecks=30s
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - equal:
+          path: spec.template.spec.containers[1].env
+          value:
+            - name: GCE_PROJECT
+              value: dns-project
+
+  - it: prefers the configured provider over Cloudflare and keeps the Cloudflare env
+    set:
+      traefik.config.acmeDnsProvider: route53
+      traefik.cloudflare.existingSecretName: cf
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=route53
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: CF_DNS_API_TOKEN
+          any: true
+
+  - it: renders no env without Cloudflare credentials or extra env
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[1].env
+
   - it: honours custom entrypoint and resolver names
     set:
       traefik.config.httpEntrypoint: http

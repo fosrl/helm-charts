@@ -93,6 +93,29 @@ tests:
           path: spec.template.spec.containers
           count: 3
 
+  - it: single standalone traefik uses the configured DNS challenge provider and extra env
+    set:
+      deployment.mode: single
+      deployment.type: standalone
+      traefik.enabled: true
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.config.acmeDnsProvider: gcloud
+      traefik.extraEnv.GCE_PROJECT: dns-project
+    template: templates/deployment-single.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[2].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=gcloud
+      - notContains:
+          path: spec.template.spec.containers[2].args
+          content: --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - equal:
+          path: spec.template.spec.containers[2].env
+          value:
+            - name: GCE_PROJECT
+              value: dns-project
+
   - it: single standalone mode uses component securityContext defaults
     set:
       deployment.mode: single
