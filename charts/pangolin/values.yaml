@@ -1420,6 +1420,12 @@ traefik:
       # -- Override the endpoint. Empty derives it from the Pangolin Service and
       # `pangolin.config.server.internal_port`.
       endpoint: "" # @schema type: string
+    kubernetesCRDProvider:
+      # -- Enable the `kubernetescrd` provider of the chart-managed Traefik.
+      enabled: true # @schema type: boolean
+    kubernetesIngressProvider:
+      # -- Enable the `kubernetesingress` provider of the chart-managed Traefik.
+      enabled: true # @schema type: boolean
     # -- Skip TLS verification for upstream serversTransport.
     insecureSkipVerify: false # @schema type: boolean
     # -- Enable Traefik dashboard.

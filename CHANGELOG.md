@@ -9,6 +9,16 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### Unreleased
+
+#### Added
+
+- `traefik.config.kubernetesCRDProvider.enabled` and
+  `traefik.config.kubernetesIngressProvider.enabled` turn off the Kubernetes providers of
+  the chart-managed Traefik ([#81](https://github.com/fosrl/helm-charts/issues/81)). With
+  both off, the chart renders no Traefik ClusterRole and mounts no ServiceAccount token
+  into the Traefik container.
+
 ### 0.3.0 - 2026-12-08
 
 #### Fixed

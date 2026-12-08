@@ -877,8 +877,12 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     - --accesslog=true
     - --entrypoints.{{ $web }}.address=:8000
     - --entrypoints.{{ $websecure }}.address=:{{ include "pangolin.traefik.websecurePort" $root }}
+    {{- if eq (include "pangolin.traefik.kubernetesCRDProviderEnabled" $root) "true" }}
     - --providers.kubernetescrd
+    {{- end }}
+    {{- if eq (include "pangolin.traefik.kubernetesIngressProviderEnabled" $root) "true" }}
     - --providers.kubernetesingress
+    {{- end }}
     {{- include "pangolin.traefik.staticArgs" $root | nindent 4 }}
     {{- if $cfg.letsencryptEmail }}
     - --certificatesresolvers.{{ $resolver }}.acme.email={{ $cfg.letsencryptEmail }}
@@ -919,9 +923,11 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
   volumeMounts:
     - name: traefik-data
       mountPath: /data
+    {{- if eq (include "pangolin.traefik.kubernetesProvidersEnabled" $root) "true" }}
     - name: traefik-kube-api-access
       mountPath: /var/run/secrets/kubernetes.io/serviceaccount
       readOnly: true
+    {{- end }}
   {{- with $tf.probes }}
   {{- if .startup }}
   startupProbe:
@@ -970,6 +976,7 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
   {{- else }}
   emptyDir: {}
   {{- end }}
+{{- if eq (include "pangolin.traefik.kubernetesProvidersEnabled" $root) "true" }}
 - name: traefik-kube-api-access
   projected:
     sources:
@@ -986,6 +993,7 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
             - path: namespace
               fieldRef:
                 fieldPath: metadata.namespace
+{{- end }}
 {{- end -}}
 
 {{- define "pangolin.traefik.colocateWithGerbil" -}}
@@ -1193,6 +1201,25 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 {{- $enabled := true -}}
 {{- if kindIs "bool" $hp.enabled -}}{{- $enabled = $hp.enabled -}}{{- end -}}
 {{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.kubernetesCRDProviderEnabled" -}}
+{{- $provider := (((.Values.traefik).config).kubernetesCRDProvider) | default dict -}}
+{{- $enabled := true -}}
+{{- if kindIs "bool" $provider.enabled -}}{{- $enabled = $provider.enabled -}}{{- end -}}
+{{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.kubernetesIngressProviderEnabled" -}}
+{{- $provider := (((.Values.traefik).config).kubernetesIngressProvider) | default dict -}}
+{{- $enabled := true -}}
+{{- if kindIs "bool" $provider.enabled -}}{{- $enabled = $provider.enabled -}}{{- end -}}
+{{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- /* The API token and the Traefik RBAC exist only for the Kubernetes providers. */ -}}
+{{- define "pangolin.traefik.kubernetesProvidersEnabled" -}}
+{{- if or (eq (include "pangolin.traefik.kubernetesCRDProviderEnabled" .) "true") (eq (include "pangolin.traefik.kubernetesIngressProviderEnabled" .) "true") -}}true{{- else -}}false{{- end -}}
 {{- end -}}
 
 {{- define "pangolin.traefik.staticArgs" -}}
