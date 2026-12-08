@@ -6,10 +6,10 @@ This file tracks chart versions, default app versions, and related defaults for 
 
 | Item | Value |
 | --- | --- |
-| Chart version | `1.7.0` |
-| App version | `1.22.0` |
+| Chart version | `1.8.0` |
+| App version | `1.22.1` |
 | Kubernetes version | `>=1.30.14-0` |
-| Default image tag | `1.22.0` |
+| Default image tag | `1.22.1` |
 
 Sources:
 
@@ -20,10 +20,10 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.2.0` |
-| App version | `0.24.0` |
+| Chart version | `0.3.0` |
+| App version | `0.24.1` |
 | Kubernetes version | `>=1.30.14-0` |
-| Default image tag | `0.24.0` |
+| Default image tag | `0.24.1` |
 
 Sources:
 
@@ -34,11 +34,11 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.2.0` |
-| App version | `1.28.0` |
+| Chart version | `0.3.0` |
+| App version | `1.28.1` |
 | Kubernetes version | `>=1.30.14-0` |
-| Pangolin default image tag | `1.28.0` |
-| Pangolin PostgreSQL image tag | `postgresql-1.28.0` |
+| Pangolin default image tag | `1.28.1` |
+| Pangolin PostgreSQL image tag | `postgresql-1.28.1` |
 | pangolin-kube-controller tag | `0.1.0` |
 | Gerbil tag | `1.6.0` |
 | Traefik tag | `v3.7.19` |

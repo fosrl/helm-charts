@@ -2739,8 +2739,11 @@
                             "type": "object",
                             "properties": {
                                 "allow_local_site_internal_targets": {
-                                    "description": "Let local site targets point at Pangolin's own services, loopback and link-local addresses. Pangolin blocks these by default and stops routing existing targets of that kind. Requires Pangolin \u003e= 1.27.2.",
-                                    "type": "boolean"
+                                    "description": "Let local site targets point at Pangolin's own services, loopback and link-local addresses. Unset (null) keeps Pangolin's default, which is to allow them on self-hosted installs since 1.28.1. Set false to block them.",
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
                                 },
                                 "allow_raw_resources": {
                                     "description": "Allow unmanaged (raw) resource types. Installer parity: the upstream quick installer enables this by default.",
@@ -2943,7 +2946,7 @@
                                     "type": "object",
                                     "properties": {
                                         "max_requests": {
-                                            "description": "Maximum auth requests per window per client. Set to 10 to mitigate brute-force login attacks. Upstream default is 500; the chart uses a stricter value for auth endpoints. Adjust upward only if legitimate automation requires more auth requests per window.",
+                                            "description": "Maximum requests per window per client and path on the auth routes. Pangolin applies its own stricter limits to login, 2FA, password reset and similar routes. Keep this at 60 per minute or more: clients poll once a second during browser sign-in.",
                                             "type": "integer",
                                             "minimum": 1
                                         },
@@ -2955,7 +2958,7 @@
                                     }
                                 },
                                 "enabled": {
-                                    "description": "Include the rate_limits section in the rendered config.yml. Enabled by default for a security-hardened baseline. Upstream does not enable rate limits by default; the chart enables them to protect against brute-force and denial-of-service attacks.",
+                                    "description": "Include the rate_limits section in the rendered config.yml. The defaults below match Pangolin's own.",
                                     "type": "boolean"
                                 },
                                 "global": {

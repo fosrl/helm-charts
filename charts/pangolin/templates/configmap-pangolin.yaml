@@ -141,7 +141,7 @@ data:
       {{- if $flags.disable_private_http_placeholder }}
       disable_private_http_placeholder: {{ $flags.disable_private_http_placeholder }}
       {{- end }}
-      {{- if $flags.allow_local_site_internal_targets }}
+      {{- if kindIs "bool" $flags.allow_local_site_internal_targets }}
       allow_local_site_internal_targets: {{ $flags.allow_local_site_internal_targets }}
       {{- end }}
     {{- $tokenEnabled := eq (include "pangolin.traefikToken.enabled" $root) "true" }}
@@ -181,7 +181,7 @@ data:
         max_requests: {{ (($rl.global) | default dict).max_requests | default 500 }}
       auth:
         window_minutes: {{ (($rl.auth) | default dict).window_minutes | default 1 }}
-        max_requests: {{ (($rl.auth) | default dict).max_requests | default 10 }}
+        max_requests: {{ (($rl.auth) | default dict).max_requests | default 500 }}
     {{- end }}
     {{- if and $cfg.email $cfg.email.enabled }}
     {{- $email := $cfg.email }}

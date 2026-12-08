@@ -9,7 +9,14 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
-### Unreleased
+### 0.3.0 - 2026-12-08
+
+#### Fixed
+
+- The default `pangolin.config.rate_limits.auth.max_requests` is `500`, Pangolin's own
+  default, instead of `10`. Clients poll once a second during browser sign-in, so the old
+  value blocked them ([#74](https://github.com/fosrl/helm-charts/issues/74)). If you set
+  this value yourself, keep it at 60 or more.
 
 #### Added
 
@@ -22,6 +29,10 @@ This changelog is chart-scoped to support multiple charts over time.
 
 #### Changed
 
+- Pangolin `1.28.1`.
+- `pangolin.config.flags.allow_local_site_internal_targets` is unset by default, so
+  Pangolin's own default applies. Pangolin 1.28.1 allows these targets on self-hosted
+  installs, which means they are no longer blocked unless you set the flag to `false`.
 - The Pangolin startup, liveness and readiness probes call `/api/v1/` instead of
   `/api/v1/traefik-config`, which answers 401 to a probe once a token is set.
 
@@ -273,7 +284,11 @@ first.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
-### Unreleased
+### 0.3.0 - 2026-12-08
+
+#### Changed
+
+- Pangolin CLI `0.24.1`.
 
 #### Added
 
@@ -326,7 +341,11 @@ first.
 
 ## Newt Chart (`charts/newt`)
 
-### Unreleased
+### 1.8.0 - 2026-12-08
+
+#### Changed
+
+- Newt `1.22.1`.
 
 #### Added
 
