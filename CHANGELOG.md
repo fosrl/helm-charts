@@ -52,6 +52,14 @@ first.
 - DNS filtering downloads its block lists over HTTPS. With `networkPolicy.enabled`, allow
   that egress through `networkPolicy.pangolin.extraEgress` or
   `networkPolicy.allowExternalEgressHttps`.
+- PostgreSQL only: 1.28.0 changes `requestAuditLog.id` from `integer` to `bigint`. This
+  also applies when upgrading straight to a later chart version. Pangolin converts the
+  column itself if the table is under 1 GiB. If the table is larger, or the conversion
+  fails, it logs a warning, leaves the column as `integer` and keeps working. Convert it
+  by hand in a maintenance window before the IDs reach the `integer` limit, following
+  [the upstream steps](https://docs.pangolin.net/self-host/advanced/request-audit-log-bigint).
+  Those use Docker: on Kubernetes, scale the Pangolin workload to 0 instead of stopping
+  the container, and run the SQL against your database.
 
 #### Added
 
