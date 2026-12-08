@@ -291,3 +291,11 @@ Workarounds, in order of preference:
       --set gerbil.hostGateway.enabled=true
     It requires Pod Security Admission level `privileged` in this namespace.
 {{- end }}
+{{- if eq (include "pangolin.traefikToken.enabled" .) "true" }}
+
+GET /api/v1/traefik-config now requires a bearer token, stored in Secret
+{{ include "pangolin.traefikToken.secretName" . }} (key {{ include "pangolin.traefikToken.secretKey" . }}).
+A Traefik that this chart does not run needs it in its HTTP provider:
+  providers.http.headers.Authorization: "Bearer <token>"
+After changing the token, restart the Pangolin, Traefik and controller workloads.
+{{- end }}

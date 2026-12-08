@@ -9,6 +9,22 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### Unreleased
+
+#### Added
+
+- `pangolin.traefikConfigToken` requires a bearer token on `GET /api/v1/traefik-config`
+  (Pangolin's `traefik.config_token`). Off by default. The token comes from a Secret,
+  yours or a generated one. An init container writes it into `config.yml`, and the
+  chart-managed Traefik and pangolin-kube-controller send it. A Traefik you run yourself
+  must send it too. Traefik logs the token at log level `DEBUG`. Restart the Pangolin,
+  Traefik and controller workloads after changing it.
+
+#### Changed
+
+- The Pangolin startup, liveness and readiness probes call `/api/v1/` instead of
+  `/api/v1/traefik-config`, which answers 401 to a probe once a token is set.
+
 ### 0.2.0 - 2026-12-07
 
 #### Upgrade notes
