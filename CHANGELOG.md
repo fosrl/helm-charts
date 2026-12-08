@@ -257,6 +257,17 @@ first.
 
 ## Pangolin CLI Chart (`charts/pangolin-cli`)
 
+### Unreleased
+
+#### Added
+
+- `global.extraEnvFrom` and `siteInstances[].extraEnvFrom` add `envFrom` sources (Secrets,
+  ConfigMaps) to the site container. Global sources come first. Variables set through
+  `env`, including `extraEnv`, take precedence.
+- `siteInstances[].kubernetes.ownNamespace` watches only the namespace the instance is
+  deployed to, with a `Role` there when `rbac.create` is true. `kubernetes.namespace` takes
+  precedence when both are set.
+
 ### 0.2.0 - 2026-12-07
 
 #### Changed
@@ -298,6 +309,19 @@ first.
 ---
 
 ## Newt Chart (`charts/newt`)
+
+### Unreleased
+
+#### Added
+
+- `global.extraEnvFrom` and `newtInstances[].extraEnvFrom` add `envFrom` sources (Secrets,
+  ConfigMaps) to the Newt container, so variables such as those referenced as `${VAR}` in
+  `pangolin.*` Service annotations can be loaded without patching the Deployment. Global
+  sources come first. Variables set through `env`, including `extraEnv`, take precedence.
+- `newtInstances[].kubernetes.ownNamespace` watches only the namespace the instance is
+  deployed to. With `rbac.create: true` it gets a `Role` there and does not need
+  `rbac.clusterRole`. `kubernetes.namespace` takes precedence when both are set. The chart
+  passes the namespace as `KUBERNETES_NAMESPACE`, so it works with Newt `1.22.0`.
 
 ### 1.7.0 - 2026-12-07
 

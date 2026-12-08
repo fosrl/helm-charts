@@ -225,3 +225,99 @@ tests:
             name: RELEASE-NAME-newt-sa
             namespace: edge
         documentIndex: 1
+
+  - it: watches the instance's own namespace with kubernetes.ownNamespace
+    template: templates/deployment.yaml
+    release:
+      namespace: team-a
+    set:
+      newtInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          kubernetes:
+            enabled: true
+            ownNamespace: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: KUBERNETES_NAMESPACE
+            value: team-a
+
+  - it: prefers kubernetes.namespace over kubernetes.ownNamespace
+    template: templates/deployment.yaml
+    release:
+      namespace: team-a
+    set:
+      newtInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          kubernetes:
+            enabled: true
+            namespace: apps
+            ownNamespace: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: KUBERNETES_NAMESPACE
+            value: apps
+
+  - it: passes the own namespace as a flag with useCommandArgs
+    template: templates/deployment.yaml
+    release:
+      namespace: team-a
+    set:
+      newtInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          useCommandArgs: true
+          kubernetes:
+            enabled: true
+            ownNamespace: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --kubernetes-namespace=team-a
+
+  - it: grants Services access in the own namespace without a ClusterRole
+    template: templates/rbac.yaml
+    release:
+      namespace: team-a
+    set:
+      rbac:
+        create: true
+        clusterRole: false
+      newtInstances:
+        - name: test
+          enabled: true
+          pangolinEndpoint: https://example.com
+          id: test
+          secret: secret
+          kubernetes:
+            enabled: true
+            ownNamespace: true
+    asserts:
+      - isKind:
+          of: Role
+        documentIndex: 2
+      - equal:
+          path: metadata.namespace
+          value: team-a
+        documentIndex: 2
+      - contains:
+          path: rules
+          content:
+            apiGroups: [""]
+            resources: ["services"]
+            verbs: ["get", "list", "watch"]
+        documentIndex: 2

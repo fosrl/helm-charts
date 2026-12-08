@@ -264,6 +264,9 @@ spec:
             {{- end }}
             {{- include "newt.instance.extraEnv" (dict "root" $root "inst" $inst) | nindent 12 }}
           {{- end }}
+          {{- with (include "newt.instance.extraEnvFrom" (dict "root" $root "inst" $inst) | trim) }}
+          {{- . | nindent 10 }}
+          {{- end }}
           ports:
             - name: wg
               containerPort: 51820

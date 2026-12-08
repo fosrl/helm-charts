@@ -265,6 +265,9 @@ spec:
             {{- end }}
             {{- include "pangolin-cli.instance.extraEnv" (dict "root" $root "inst" $inst) | nindent 12 }}
           {{- end }}
+          {{- with (include "pangolin-cli.instance.extraEnvFrom" (dict "root" $root "inst" $inst) | trim) }}
+          {{- . | nindent 10 }}
+          {{- end }}
           ports:
             - name: wg
               containerPort: 51820

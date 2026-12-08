@@ -67,6 +67,11 @@ global:
   # -- Extra environment variables injected into all containers (global scope).
   # Map format: KEY: "value"
   extraEnv: {} # @schema type: object ; additionalProperties: {type: string}
+  # -- Extra envFrom sources (Kubernetes EnvFromSource objects) added to every instance's main
+  # container, before the instance's own extraEnvFrom. Use it to load variables from Secrets or
+  # ConfigMaps, e.g. for ${VAR} references in pangolin.* Service annotations or blueprints.
+  # Variables set through env (including extraEnv) take precedence.
+  extraEnvFrom: [] # @schema type: array ; item: object
 
   # -- Number of old ReplicaSets/ControllerRevisions to retain.
   revisionHistoryLimit: 3 # @schema type: integer ; minimum: 0 ; maximum: 50
@@ -735,6 +740,10 @@ siteInstances:
       # -- Only watch Services in this namespace (KUBERNETES_NAMESPACE env). Leave empty to watch all
       # namespaces, which needs rbac.clusterRole=true when rbac.create=true.
       namespace: ""
+      # -- Only watch Services in the namespace this instance is deployed to. Ignored when
+      # kubernetes.namespace is set. With rbac.create=true the chart grants read access to
+      # Services in that namespace only, so rbac.clusterRole is not needed.
+      ownNamespace: false
     mtls:
       # -- Enable mTLS client cert mounting
       enabled: false
@@ -1034,6 +1043,9 @@ siteInstances:
       podAntiAffinity: {} # @schema type: object
     # -- Extra environment variables to inject into the container
     extraEnv: {} # @schema type: object
+    # -- Extra envFrom sources (Kubernetes EnvFromSource objects) for the main container, added
+    # after global.extraEnvFrom. Example: [{secretRef: {name: my-secret}}, {configMapRef: {name: my-config}}]
+    extraEnvFrom: [] # @schema type: array ; item: object
     # -- Extra pod volumes to add (must be valid Kubernetes Volume objects)
     extraVolumes: [] # @schema type: array ; item: object ; additionalProperties: true
     # -- Extra volume mounts to add (must be valid Kubernetes VolumeMount objects)
