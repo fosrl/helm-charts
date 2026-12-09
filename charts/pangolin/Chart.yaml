@@ -1,5 +1,5 @@
 apiVersion: v2
-version: 0.3.0
+version: 0.4.0
 appVersion: "1.28.1"
 kubeVersion: ">=1.30.14-0"
 name: pangolin
@@ -37,19 +37,26 @@ dependencies:
 annotations:
   artifacthub.io/category: networking
   artifacthub.io/changes: |
-    - kind: changed
-      description: "Pangolin v1.28.1."
-    - kind: added
-      description: "pangolin.traefikConfigToken requires a bearer token on the Traefik config endpoint. Off by default."
-    - kind: changed
-      description: "The Pangolin probes call /api/v1/ instead of the Traefik config endpoint."
-    - kind: changed
-      description: "pangolin.config.flags.allow_local_site_internal_targets is unset by default, so Pangolin's own default applies. false is now written to config.yml."
     - kind: fixed
-      description: "The default auth rate limit is 500 per minute instead of 10, which blocked client browser sign-in."
+      description: "The chart-managed Traefik routes the dashboard host to Pangolin in standalone mode. traefik.config.dynamicRouters.host must be the host of pangolin.config.app.dashboard_url; traefik.config.dynamicRouters.enabled=false turns the routes off."
       links:
-        - name: "GitHub issue #74"
-          url: https://github.com/fosrl/helm-charts/issues/74
+        - name: "GitHub issue #83"
+          url: https://github.com/fosrl/helm-charts/issues/83
+    - kind: added
+      description: "traefik.config.acmeDnsProvider and traefik.extraEnv let the chart-managed Traefik use any ACME DNS provider instead of only Cloudflare."
+      links:
+        - name: "GitHub issue #79"
+          url: https://github.com/fosrl/helm-charts/issues/79
+    - kind: added
+      description: "traefik.config.kubernetesCRDProvider.enabled and traefik.config.kubernetesIngressProvider.enabled turn off the Kubernetes providers of the chart-managed Traefik. With both off, no Traefik ClusterRole or ServiceAccount token."
+      links:
+        - name: "GitHub issue #81"
+          url: https://github.com/fosrl/helm-charts/issues/81
+    - kind: added
+      description: "traefik.service.loadBalancerClass and gerbil.service.loadBalancerClass set the load balancer class of the Services."
+      links:
+        - name: "GitHub issue #82"
+          url: https://github.com/fosrl/helm-charts/issues/82
   artifacthub.io/images: |
     - name: pangolin-dockerhub
       image: docker.io/fosrl/pangolin:1.28.1

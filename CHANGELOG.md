@@ -9,7 +9,7 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
-### Unreleased
+### 0.4.0 - 2026-12-09
 
 #### Added
 
