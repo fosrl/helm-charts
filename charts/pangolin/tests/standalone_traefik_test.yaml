@@ -49,6 +49,30 @@ tests:
           path: spec.template.spec.containers[0].args[0]
           value: --api.insecure=true
 
+  - it: uses the configured DNS challenge provider and extra env
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.config.acmeDnsProvider: gcloud
+      traefik.extraEnv.GCE_PROJECT: dns-project
+    template: templates/deployment-traefik.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=gcloud
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: GCE_PROJECT
+              value: dns-project
+
   - it: does not expose admin/dashboard port on Service
     set:
       deployment.type: standalone

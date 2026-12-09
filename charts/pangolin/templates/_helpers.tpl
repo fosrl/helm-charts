@@ -653,6 +653,10 @@ imagePullSecrets:
     secretKeyRef:
       name: {{ $genName }}
       key: dnsApiToken
+{{- end }}
+{{- range $k, $v := ($root.Values.traefik.extraEnv | default dict) }}
+- name: {{ $k }}
+  value: {{ $v | quote }}
 {{- end -}}
 {{- end -}}
 
@@ -836,11 +840,15 @@ it) or when traefik.runInGerbilPod=false.
 {{- (((.Values.traefik).persistence) | default dict).existingClaim | default (printf "%s-traefik-acme" (include "pangolin.fullname" .)) -}}
 {{- end -}}
 
-{{- /* Whether the ACME resolver uses the Cloudflare DNS challenge (Cloudflare
-       credentials are configured) instead of the HTTP challenge. */ -}}
-{{- define "pangolin.traefik.dnsChallenge" -}}
+{{- /* The ACME DNS challenge provider. Empty means the HTTP challenge. */ -}}
+{{- define "pangolin.traefik.dnsProvider" -}}
 {{- $cf := ((.Values.traefik).cloudflare) | default dict -}}
-{{- if or $cf.existingSecretName (($cf.generatedSecret | default dict).create) -}}true{{- else -}}false{{- end -}}
+{{- $provider := (((.Values.traefik).config) | default dict).acmeDnsProvider -}}
+{{- if $provider -}}
+{{- $provider -}}
+{{- else if or $cf.existingSecretName (($cf.generatedSecret | default dict).create) -}}
+cloudflare
+{{- end -}}
 {{- end -}}
 
 {{- /*
@@ -886,8 +894,8 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     {{- with $cfg.acmeCaServer }}
     - --certificatesresolvers.{{ $resolver }}.acme.caserver={{ . }}
     {{- end }}
-    {{- if eq (include "pangolin.traefik.dnsChallenge" $root) "true" }}
-    - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.provider=cloudflare
+    {{- with include "pangolin.traefik.dnsProvider" $root }}
+    - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.provider={{ . }}
     {{- if $cfg.acmeDelayBeforeCheck }}
     - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.propagation.delaybeforechecks={{ $cfg.acmeDelayBeforeCheck }}s
     {{- end }}

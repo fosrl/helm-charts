@@ -1438,9 +1438,11 @@ traefik:
     httpsEntrypoint: websecure # @schema type: string
     # -- ACME resolver name.
     certResolver: letsencrypt # @schema type: string
-    # -- Seconds to wait before checking DNS propagation. Only used with the Cloudflare
-    # DNS challenge (when `traefik.cloudflare` credentials are configured); the HTTP
-    # challenge is used otherwise.
+    # -- ACME DNS challenge provider, as a lego provider code. When empty, Cloudflare is
+    # used if its credentials are configured, and the HTTP challenge otherwise.
+    acmeDnsProvider: "" # @schema type: string
+    # -- Seconds to wait before checking DNS propagation. Only used with the DNS
+    # challenge.
     acmeDelayBeforeCheck: 0 # @schema type: integer ; minimum: 0
     # -- ACME account email.
     # Required when traefik.enabled=true (the chart fails fast if empty).
@@ -1485,6 +1487,9 @@ traefik:
     storageClass: "" # @schema type: [string, "null"]
     accessModes:
       - ReadWriteOnce
+
+  # -- Extra environment variables for the Traefik container.
+  extraEnv: {} # @schema type: object ; additionalProperties: { type: string }
 
   resources:
     requests:
