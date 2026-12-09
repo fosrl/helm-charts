@@ -34,7 +34,7 @@ Sources:
 
 | Item | Value |
 | --- | --- |
-| Chart version | `0.3.0` |
+| Chart version | `0.4.0` |
 | App version | `1.28.1` |
 | Kubernetes version | `>=1.30.14-0` |
 | Pangolin default image tag | `1.28.1` |
