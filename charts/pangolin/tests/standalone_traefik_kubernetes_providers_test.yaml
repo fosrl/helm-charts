@@ -1,0 +1,359 @@
+suite: standalone Traefik Kubernetes providers
+templates:
+  - templates/deployment-gerbil.yaml
+  - templates/deployment-traefik.yaml
+  - templates/deployment-single.yaml
+  - templates/rbac-traefik.yaml
+  - templates/validate.yaml
+set:
+  deployment.type: standalone
+  deployment.mode: multi
+  traefik.enabled: true
+  traefik.config.letsencryptEmail: ops@example.com
+  traefik.config.dynamicRouters.host: pangolin.example.com
+tests:
+  - it: runs both providers in the Gerbil Pod by default
+    template: templates/deployment-gerbil.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetescrd
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetesingress
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-kube-api-access
+            mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: runs both providers in a Traefik Deployment of its own by default
+    template: templates/deployment-traefik.yaml
+    set:
+      traefik.runInGerbilPod: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.kubernetescrd
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.kubernetesingress
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: runs both providers in the single-mode Pod by default
+    template: templates/deployment-single.yaml
+    set:
+      deployment.mode: single
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.kubernetescrd
+          any: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.kubernetesingress
+          any: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: grants both providers their rules by default
+    template: templates/rbac-traefik.yaml
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["services", "secrets", "nodes"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["discovery.k8s.io"]
+              resources: ["endpointslices"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses", "ingressclasses"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses/status"]
+              verbs: ["update"]
+            - apiGroups: ["traefik.io"]
+              resources:
+                - ingressroutes
+                - ingressroutetcps
+                - ingressrouteudps
+                - middlewares
+                - middlewaretcps
+                - serverstransports
+                - serverstransporttcps
+                - tlsoptions
+                - tlsstores
+                - traefikservices
+              verbs: ["get", "list", "watch"]
+
+  - it: drops both providers and the token in the Gerbil Pod
+    template: templates/deployment-gerbil.yaml
+    set:
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetescrd
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetesingress
+      - notContains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.http.endpoint=http://RELEASE-NAME-pangolin.NAMESPACE.svc.cluster.local:3001/api/v1/traefik-config
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.http.pollinterval=5s
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-data
+            mountPath: /data
+
+  - it: drops both providers and the token in a Traefik Deployment of its own
+    template: templates/deployment-traefik.yaml
+    set:
+      traefik.runInGerbilPod: false
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.kubernetescrd
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.kubernetesingress
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.http.endpoint=http://RELEASE-NAME-pangolin.NAMESPACE.svc.cluster.local:3001/api/v1/traefik-config
+
+  - it: drops both providers and the token in the single-mode Pod
+    template: templates/deployment-single.yaml
+    set:
+      deployment.mode: single
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.kubernetescrd
+      - notContains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.kubernetesingress
+      - notContains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].volumeMounts
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - contains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.http.endpoint=http://RELEASE-NAME-pangolin.NAMESPACE.svc.cluster.local:3001/api/v1/traefik-config
+          any: true
+
+  - it: renders no Traefik RBAC with both providers off, even with rbac.create
+    template: templates/rbac-traefik.yaml
+    set:
+      rbac.create: true
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders no Traefik RBAC with both providers off in the single-mode Pod
+    template: templates/rbac-traefik.yaml
+    set:
+      deployment.mode: single
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: keeps kubernetesingress and the token when only kubernetescrd is off
+    template: templates/deployment-gerbil.yaml
+    set:
+      traefik.config.kubernetesCRDProvider.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetescrd
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetesingress
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-kube-api-access
+            mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: grants no traefik.io rule when only kubernetescrd is off
+    template: templates/rbac-traefik.yaml
+    set:
+      traefik.config.kubernetesCRDProvider.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["services", "secrets", "nodes"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["discovery.k8s.io"]
+              resources: ["endpointslices"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses", "ingressclasses"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses/status"]
+              verbs: ["update"]
+        documentSelector:
+          path: kind
+          value: ClusterRole
+
+  - it: keeps kubernetescrd and the token when only kubernetesingress is off
+    template: templates/deployment-gerbil.yaml
+    set:
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetescrd
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetesingress
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-kube-api-access
+            mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: grants no Ingress rules when only kubernetesingress is off
+    template: templates/rbac-traefik.yaml
+    set:
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["services", "secrets", "nodes"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["discovery.k8s.io"]
+              resources: ["endpointslices"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingressclasses"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["traefik.io"]
+              resources:
+                - ingressroutes
+                - ingressroutetcps
+                - ingressrouteudps
+                - middlewares
+                - middlewaretcps
+                - serverstransports
+                - serverstransporttcps
+                - tlsoptions
+                - tlsstores
+                - traefikservices
+              verbs: ["get", "list", "watch"]
+        documentSelector:
+          path: kind
+          value: ClusterRole
+
+  - it: leaves the providers on when only rbac.create is off
+    template: templates/deployment-gerbil.yaml
+    set:
+      rbac.create: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetescrd
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.kubernetesingress
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-kube-api-access
+          any: true
+
+  - it: is not the kubernetesCRD switch of the bundled Traefik chart
+    template: templates/validate.yaml
+    set:
+      deployment.type: controller
+      deployment.installTraefikController: true
+      traefik.enabled: false
+      traefik.config.kubernetesCRDProvider.enabled: false
+      traefik.config.kubernetesIngressProvider.enabled: false
+    asserts:
+      - notFailedTemplate: {}

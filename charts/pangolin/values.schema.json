@@ -4313,6 +4313,24 @@
                             "description": "Skip TLS verification for upstream serversTransport.",
                             "type": "boolean"
                         },
+                        "kubernetesCRDProvider": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "description": "Enable the `kubernetescrd` provider of the chart-managed Traefik.",
+                                    "type": "boolean"
+                                }
+                            }
+                        },
+                        "kubernetesIngressProvider": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "description": "Enable the `kubernetesingress` provider of the chart-managed Traefik.",
+                                    "type": "boolean"
+                                }
+                            }
+                        },
                         "letsencryptEmail": {
                             "description": "ACME account email. Required when traefik.enabled=true (the chart fails fast if empty).",
                             "type": "string"

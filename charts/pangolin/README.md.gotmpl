@@ -453,6 +453,7 @@ helm upgrade <release> <chart> -n <namespace> --reuse-values --set gerbil.startu
 - Pangolin's generated routers use the `web` / `websecure` entrypoints and the `letsencrypt` resolver by default. If you rename them via `traefik.config.httpEntrypoint`, `httpsEntrypoint` or `certResolver`, set the same names in `pangolin.config.traefik`.
 - Raw TCP/UDP resources need an entrypoint per port (`tcp-<port>` / `udp-<port>`) and a matching Service port, which this chart does not create.
 - `traefik.replicaCount` must be `1` while Traefik runs in the Gerbil Pod (`PANGOLIN-076`).
+- The chart-managed Traefik also runs the `kubernetescrd` and `kubernetesingress` providers, which standalone routing does not need. On a cluster without the Traefik CRDs or the Traefik ClusterRole, turn them off with `traefik.config.kubernetesCRDProvider.enabled=false` and `traefik.config.kubernetesIngressProvider.enabled=false`. With both off, the chart renders no Traefik ClusterRole and mounts no ServiceAccount token into the Traefik container.
 
 ## Storage
 
