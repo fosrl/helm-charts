@@ -13,6 +13,12 @@ This changelog is chart-scoped to support multiple charts over time.
 
 #### Added
 
+- `traefik.service.loadBalancerClass` and `gerbil.service.loadBalancerClass` set the load
+  balancer class of the Services
+  ([#82](https://github.com/fosrl/helm-charts/issues/82)).
+- `traefik.config.acmeDnsProvider` and `traefik.extraEnv` let the chart-managed Traefik
+  use any ACME DNS provider instead of only Cloudflare
+  ([#79](https://github.com/fosrl/helm-charts/issues/79)).
 - `traefik.config.kubernetesCRDProvider.enabled` and
   `traefik.config.kubernetesIngressProvider.enabled` turn off the Kubernetes providers of
   the chart-managed Traefik ([#81](https://github.com/fosrl/helm-charts/issues/81)). With

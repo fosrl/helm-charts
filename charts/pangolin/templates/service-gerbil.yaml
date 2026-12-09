@@ -26,6 +26,9 @@ spec:
   {{- end }}
   {{- end }}
   {{- if eq $svcType "LoadBalancer" }}
+  {{- with $gerbil.service.loadBalancerClass }}
+  loadBalancerClass: {{ . }}
+  {{- end }}
   {{- with $gerbil.service.loadBalancerIP }}
   loadBalancerIP: {{ . }}
   {{- end }}
