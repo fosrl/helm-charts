@@ -94,6 +94,49 @@ tests:
       - notExists:
           path: spec.ports[2]
 
+  - it: renders loadBalancerClass on the Service when set
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-traefik.yaml
+    asserts:
+      - equal:
+          path: spec.loadBalancerClass
+          value: networking.gke.io/l4-regional-external
+
+  - it: does not render loadBalancerClass on the Service when empty
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+    template: templates/service-traefik.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
+
+  - it: does not render loadBalancerClass on a ClusterIP Service
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.service.type: ClusterIP
+      traefik.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-traefik.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
+
   - it: does not render serversTransport.insecureskipverify arg by default
     set:
       deployment.type: standalone

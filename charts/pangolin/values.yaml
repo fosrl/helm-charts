@@ -1405,6 +1405,8 @@ traefik:
     labels: {} # @schema type: object ; additionalProperties: { type: string }
     externalTrafficPolicy: "" # @schema type: string ; enum: ["", Cluster, Local]
     loadBalancerSourceRanges: [] # @schema type: array ; item: string
+    # -- Load balancer class of the Service when type=LoadBalancer.
+    loadBalancerClass: "" # @schema type: string
   config:
     # -- Poll Pangolin's generated Traefik configuration over HTTP.
     # This is how a chart-managed Traefik receives the routers, services and middlewares
@@ -1656,6 +1658,8 @@ gerbil:
     # Leave empty to let the provider assign an IP automatically.
     loadBalancerIP: "" # @schema type: string
     loadBalancerSourceRanges: [] # @schema type: array ; item: string
+    # -- Load balancer class of the Service when type=LoadBalancer.
+    loadBalancerClass: "" # @schema type: string
     ports:
       - name: wg1
         port: 51820

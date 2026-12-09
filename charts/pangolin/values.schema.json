@@ -1592,6 +1592,10 @@
                                 "type": "string"
                             }
                         },
+                        "loadBalancerClass": {
+                            "description": "Load balancer class of the Service when type=LoadBalancer.",
+                            "type": "string"
+                        },
                         "loadBalancerIP": {
                             "description": "Fixed IP to request from the cloud provider when type=LoadBalancer. Leave empty to let the provider assign an IP automatically.",
                             "type": "string"
@@ -4570,6 +4574,10 @@
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        },
+                        "loadBalancerClass": {
+                            "description": "Load balancer class of the Service when type=LoadBalancer.",
+                            "type": "string"
                         },
                         "loadBalancerSourceRanges": {
                             "type": "array",
