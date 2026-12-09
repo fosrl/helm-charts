@@ -910,6 +910,10 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     {{- if $cfg.insecureSkipVerify }}
     - --serversTransport.insecureskipverify={{ $cfg.insecureSkipVerify }}
     {{- end }}
+    {{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true" }}
+    - --providers.file.filename={{ include "pangolin.traefik.dynamicConfigDir" $root }}/{{ include "pangolin.traefik.dynamicConfigFile" $root }}
+    - --providers.file.watch=false
+    {{- end }}
   ports:
     - name: web
       containerPort: 8000
@@ -934,6 +938,11 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     {{- if eq (include "pangolin.traefik.kubernetesProvidersEnabled" $root) "true" }}
     - name: traefik-kube-api-access
       mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      readOnly: true
+    {{- end }}
+    {{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true" }}
+    - name: traefik-dynamic-config
+      mountPath: {{ include "pangolin.traefik.dynamicConfigDir" $root }}
       readOnly: true
     {{- end }}
   {{- with $tf.probes }}
@@ -1001,6 +1010,11 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
             - path: namespace
               fieldRef:
                 fieldPath: metadata.namespace
+{{- end }}
+{{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true" }}
+- name: traefik-dynamic-config
+  configMap:
+    name: {{ include "pangolin.traefik.dynamicConfigMapName" $root }}
 {{- end }}
 {{- end -}}
 
@@ -1248,6 +1262,108 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 {{- end }}
 {{- end -}}
 
+{{- /* Dashboard routes of the chart-managed Traefik, as in Pangolin's Docker Compose
+       install. */ -}}
+{{- define "pangolin.traefik.dynamicRoutersEnabled" -}}
+{{- $dr := (((.Values.traefik).config).dynamicRouters) | default dict -}}
+{{- $enabled := true -}}
+{{- if kindIs "bool" $dr.enabled -}}{{- $enabled = $dr.enabled -}}{{- end -}}
+{{- if and $enabled (eq (include "pangolin.traefik.chartManagedAnyMode" .) "true") -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.dynamicConfigMapName" -}}
+{{- printf "%s-traefik-dynamic" (include "pangolin.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.dynamicConfigDir" -}}/etc/traefik/dynamic{{- end -}}
+
+{{- define "pangolin.traefik.dynamicConfigFile" -}}dynamic_config.yml{{- end -}}
+
+{{- /* Traefik parses this file as a Go template, so it must not contain template
+       delimiters. */ -}}
+{{- define "pangolin.traefik.dynamicConfig" -}}
+{{- $root := . -}}
+{{- $cfg := ($root.Values.traefik).config | default dict -}}
+{{- $web := $cfg.httpEntrypoint | default "web" -}}
+{{- $websecure := $cfg.httpsEntrypoint | default "websecure" -}}
+{{- $resolver := $cfg.certResolver | default "letsencrypt" -}}
+{{- $host := trim (default "" ($cfg.dynamicRouters | default dict).host) -}}
+{{- $badger := (($root.Values.traefik).badger | default dict).enabled -}}
+{{- $backend := include "pangolin.server.internalHostname" $root -}}
+{{- $ports := $root.Values.pangolin.service.ports -}}
+http:
+  middlewares:
+    {{- if $badger }}
+    badger:
+      plugin:
+        badger:
+          disableForwardAuth: true
+    {{- end }}
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+  routers:
+    main-app-router-redirect:
+      rule: "Host(`{{ $host }}`)"
+      service: next-service
+      entryPoints:
+        - {{ $web | quote }}
+      middlewares:
+        - redirect-to-https
+        {{- if $badger }}
+        - badger
+        {{- end }}
+    next-router:
+      rule: "Host(`{{ $host }}`) && !PathPrefix(`/api/v1`)"
+      service: next-service
+      entryPoints:
+        - {{ $websecure | quote }}
+      {{- if $badger }}
+      middlewares:
+        - badger
+      {{- end }}
+      tls:
+        certResolver: {{ $resolver | quote }}
+    api-router:
+      rule: "Host(`{{ $host }}`) && PathPrefix(`/api/v1`)"
+      service: api-service
+      entryPoints:
+        - {{ $websecure | quote }}
+      {{- if $badger }}
+      middlewares:
+        - badger
+      {{- end }}
+      tls:
+        certResolver: {{ $resolver | quote }}
+    ws-router:
+      rule: "Host(`{{ $host }}`)"
+      service: api-service
+      entryPoints:
+        - {{ $websecure | quote }}
+      {{- if $badger }}
+      middlewares:
+        - badger
+      {{- end }}
+      tls:
+        certResolver: {{ $resolver | quote }}
+  services:
+    next-service:
+      loadBalancer:
+        servers:
+          - url: {{ printf "http://%s:%v" $backend $ports.next | quote }}
+    api-service:
+      loadBalancer:
+        servers:
+          - url: {{ printf "http://%s:%v" $backend $ports.external | quote }}
+{{- end -}}
+
+{{- /* Traefik reads the dynamic configuration once, so its checksum rolls the Pod. */ -}}
+{{- define "pangolin.traefik.podAnnotations" -}}
+{{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" .) "true" -}}
+checksum/traefik-dynamic-config: {{ include "pangolin.traefik.dynamicConfig" . | sha256sum }}
+{{- end -}}
+{{- end -}}
+
 {{- define "pangolin.validate" -}}
 {{- $root := . -}}
 
@@ -1294,7 +1410,11 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 
 {{- $dynamicRouters := default (dict) (get $traefikConfig "dynamicRouters") -}}
 {{- $routerHost := default "" (get $dynamicRouters "host") -}}
-{{- if and (default false (get $traefik "enabled")) (or (eq $routerHost "") (eq $routerHost "example.com")) -}}
+{{- $dynamicRoutersOn := true -}}
+{{- if kindIs "bool" (get $dynamicRouters "enabled") -}}
+{{- $dynamicRoutersOn = get $dynamicRouters "enabled" -}}
+{{- end -}}
+{{- if and (default false (get $traefik "enabled")) $dynamicRoutersOn (or (eq $routerHost "") (eq $routerHost "example.com")) -}}
 {{- fail "PANGOLIN-043: traefik.config.dynamicRouters.host must be set to a real hostname (must not be empty or example.com) when traefik.enabled=true" -}}
 {{- end -}}
 

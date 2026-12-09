@@ -1,0 +1,515 @@
+suite: standalone Traefik dashboard routes
+templates:
+  - templates/configmap-traefik-dynamic.yaml
+  - templates/deployment-gerbil.yaml
+  - templates/deployment-traefik.yaml
+  - templates/deployment-single.yaml
+  - templates/networkpolicy.yaml
+  - templates/validate.yaml
+  - templates/NOTES.txt
+set:
+  deployment.type: standalone
+  deployment.mode: multi
+  traefik.enabled: true
+  traefik.config.letsencryptEmail: ops@example.com
+  traefik.config.dynamicRouters.host: pangolin.example.com
+tests:
+  - it: renders the Compose routers with the chart's names
+    template: templates/configmap-traefik-dynamic.yaml
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-pangolin-traefik-dynamic
+      - equal:
+          path: data["dynamic_config.yml"]
+          value: |
+            http:
+              middlewares:
+                badger:
+                  plugin:
+                    badger:
+                      disableForwardAuth: true
+                redirect-to-https:
+                  redirectScheme:
+                    scheme: https
+              routers:
+                main-app-router-redirect:
+                  rule: "Host(`pangolin.example.com`)"
+                  service: next-service
+                  entryPoints:
+                    - "web"
+                  middlewares:
+                    - redirect-to-https
+                    - badger
+                next-router:
+                  rule: "Host(`pangolin.example.com`) && !PathPrefix(`/api/v1`)"
+                  service: next-service
+                  entryPoints:
+                    - "websecure"
+                  middlewares:
+                    - badger
+                  tls:
+                    certResolver: "letsencrypt"
+                api-router:
+                  rule: "Host(`pangolin.example.com`) && PathPrefix(`/api/v1`)"
+                  service: api-service
+                  entryPoints:
+                    - "websecure"
+                  middlewares:
+                    - badger
+                  tls:
+                    certResolver: "letsencrypt"
+                ws-router:
+                  rule: "Host(`pangolin.example.com`)"
+                  service: api-service
+                  entryPoints:
+                    - "websecure"
+                  middlewares:
+                    - badger
+                  tls:
+                    certResolver: "letsencrypt"
+              services:
+                next-service:
+                  loadBalancer:
+                    servers:
+                      - url: "http://RELEASE-NAME-pangolin.NAMESPACE.svc.cluster.local:3002"
+                api-service:
+                  loadBalancer:
+                    servers:
+                      - url: "http://RELEASE-NAME-pangolin.NAMESPACE.svc.cluster.local:3000"
+
+  - it: follows renamed entrypoints and resolver
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      traefik.config.httpEntrypoint: http
+      traefik.config.httpsEntrypoint: https
+      traefik.config.certResolver: le
+    asserts:
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'main-app-router-redirect:\n      rule: "Host\(`pangolin\.example\.com`\)"\n      service: next-service\n      entryPoints:\n        - "http"\n'
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'next-router:\n(.+\n)+?        - "https"\n(.+\n)+?        certResolver: "le"\n'
+      - notMatchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'websecure|letsencrypt'
+
+  - it: addresses Pangolin by its in-cluster name and configured ports
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      global.namespaceOverride: edge
+      global.clusterDomain: corp.internal
+      pangolin.service.ports.external: 4000
+      pangolin.service.ports.next: 4002
+    asserts:
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'next-service:\n      loadBalancer:\n        servers:\n          - url: "http://RELEASE-NAME-pangolin\.edge\.svc\.corp\.internal:4002"'
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'api-service:\n      loadBalancer:\n        servers:\n          - url: "http://RELEASE-NAME-pangolin\.edge\.svc\.corp\.internal:4000"'
+
+  - it: follows server.internal_hostname like the configuration Pangolin generates
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      pangolin.config.server.internal_hostname: pangolin.internal.example
+    asserts:
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'url: "http://pangolin\.internal\.example:3002"'
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'url: "http://pangolin\.internal\.example:3000"'
+
+  - it: leaves the Badger middleware out when the plugin is not declared
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      traefik.badger.enabled: false
+    asserts:
+      - notMatchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'badger'
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'main-app-router-redirect:\n(.+\n)+?      middlewares:\n        - redirect-to-https\n    next-router:'
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'ws-router:\n      rule: "Host\(`pangolin\.example\.com`\)"\n      service: api-service\n      entryPoints:\n        - "websecure"\n      tls:'
+
+  - it: renders the routes for a Traefik in its own Deployment
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      traefik.runInGerbilPod: false
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: renders the routes in single mode
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      deployment.mode: single
+    asserts:
+      - hasDocuments:
+          count: 1
+      - matchRegex:
+          path: data["dynamic_config.yml"]
+          pattern: 'url: "http://RELEASE-NAME-pangolin\.NAMESPACE\.svc\.cluster\.local:3002"'
+
+  - it: renders no routes in controller mode
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      deployment.type: controller
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders no routes without the chart-managed Traefik
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      traefik.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: loads the routes in the Gerbil Pod
+    template: templates/deployment-gerbil.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.file.filename=/etc/traefik/dynamic/dynamic_config.yml
+      - contains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.file.watch=false
+      - contains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-dynamic-config
+            mountPath: /etc/traefik/dynamic
+            readOnly: true
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: traefik-dynamic-config
+          any: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-dynamic-config
+            configMap:
+              name: RELEASE-NAME-pangolin-traefik-dynamic
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/traefik-dynamic-config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: loads the routes in a Traefik Deployment of its own
+    template: templates/deployment-traefik.yaml
+    set:
+      traefik.runInGerbilPod: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --providers.file.filename=/etc/traefik/dynamic/dynamic_config.yml
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: traefik-dynamic-config
+            mountPath: /etc/traefik/dynamic
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-dynamic-config
+            configMap:
+              name: RELEASE-NAME-pangolin-traefik-dynamic
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/traefik-dynamic-config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: leaves the Gerbil Pod alone when Traefik runs separately
+    template: templates/deployment-gerbil.yaml
+    set:
+      traefik.runInGerbilPod: false
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-dynamic-config
+          any: true
+
+  - it: loads the routes in the single-mode Pod
+    template: templates/deployment-single.yaml
+    set:
+      deployment.mode: single
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].args
+          content: --providers.file.filename=/etc/traefik/dynamic/dynamic_config.yml
+          any: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name=='traefik')].volumeMounts
+          content:
+            name: traefik-dynamic-config
+            mountPath: /etc/traefik/dynamic
+            readOnly: true
+          any: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-dynamic-config
+            configMap:
+              name: RELEASE-NAME-pangolin-traefik-dynamic
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/traefik-dynamic-config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: keeps user Pod annotations next to the checksum
+    template: templates/deployment-gerbil.yaml
+    set:
+      gerbil.deployment.podAnnotations:
+        example.com/team: edge
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["example.com/team"]
+          value: edge
+      - exists:
+          path: spec.template.metadata.annotations["checksum/traefik-dynamic-config"]
+
+  - it: renders nothing for the routes once they are turned off
+    template: templates/configmap-traefik-dynamic.yaml
+    set:
+      traefik.config.dynamicRouters.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: drops the file provider once the routes are turned off
+    template: templates/deployment-gerbil.yaml
+    set:
+      traefik.config.dynamicRouters.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.file.filename=/etc/traefik/dynamic/dynamic_config.yml
+      - notContains:
+          path: spec.template.spec.containers[1].args
+          content: --providers.file.watch=false
+      - notContains:
+          path: spec.template.spec.containers[1].volumeMounts
+          content:
+            name: traefik-dynamic-config
+          any: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: traefik-dynamic-config
+          any: true
+      - notExists:
+          path: spec.template.metadata.annotations
+
+  - it: does not ask for a router host once the routes are turned off
+    template: templates/validate.yaml
+    set:
+      traefik.config.dynamicRouters.enabled: false
+      traefik.config.dynamicRouters.host: example.com
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: still asks for a router host while the routes are on
+    template: templates/validate.yaml
+    set:
+      traefik.config.dynamicRouters.host: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "PANGOLIN-043: traefik.config.dynamicRouters.host must be set to a real hostname (must not be empty or example.com) when traefik.enabled=true"
+
+  - it: lets a Traefik in the Gerbil Pod reach the ports the routes target
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: pangolin
+                    app.kubernetes.io/instance: RELEASE-NAME
+                    app.kubernetes.io/component: gerbil
+            ports:
+              - protocol: TCP
+                port: 3000
+              - protocol: TCP
+                port: 3002
+      # A rule with ports and no `from` is every source. `next` stays closed to those.
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - protocol: TCP
+                port: 3002
+
+  - it: lets a Traefik in its own Deployment reach the ports the routes target
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      traefik.runInGerbilPod: false
+      pangolin.service.ports.external: 4000
+      pangolin.service.ports.next: 4002
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: pangolin
+                    app.kubernetes.io/instance: RELEASE-NAME
+                    app.kubernetes.io/component: traefik-standalone
+            ports:
+              - protocol: TCP
+                port: 4000
+              - protocol: TCP
+                port: 4002
+
+  - it: keeps the Traefik rule when external ingress is closed
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.allowExternalIngress: false
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: pangolin
+                    app.kubernetes.io/instance: RELEASE-NAME
+                    app.kubernetes.io/component: gerbil
+            ports:
+              - protocol: TCP
+                port: 3000
+              - protocol: TCP
+                port: 3002
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - protocol: TCP
+                port: 3000
+
+  - it: names a Traefik in a host gateway Gerbil Pod by node address
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.gerbil.hostGateway.nodeCIDRs:
+        - 192.168.1.10/32
+      gerbil.hostGateway.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - ipBlock:
+                  cidr: 192.168.1.10/32
+            ports:
+              - protocol: TCP
+                port: 3000
+              - protocol: TCP
+                port: 3002
+
+  - it: adds no Traefik rule in single mode
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      deployment.mode: single
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - protocol: TCP
+                port: 3000
+              - protocol: TCP
+                port: 3002
+          any: true
+
+  - it: adds no Traefik rule once the routes are turned off
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy.enabled: true
+      traefik.config.dynamicRouters.enabled: false
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pangolin-pangolin-ingress
+    asserts:
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - protocol: TCP
+                port: 3000
+              - protocol: TCP
+                port: 3002
+          any: true
+
+  - it: names the routed host
+    template: templates/NOTES.txt
+    set:
+      pangolin.config.app.dashboard_url: https://pangolin.example.com
+    asserts:
+      - matchRegex:
+          path: raw
+          pattern: 'Dashboard routes: Traefik routes pangolin\.example\.com to Pangolin'
+      - notMatchRegex:
+          path: raw
+          pattern: 'is not the host of'
+
+  - it: warns when the routed host is not the dashboard URL host
+    template: templates/NOTES.txt
+    set:
+      pangolin.config.app.dashboard_url: https://dash.example.com:8443/
+    asserts:
+      - matchRegex:
+          path: raw
+          pattern: 'WARNING: traefik\.config\.dynamicRouters\.host \(pangolin\.example\.com\) is not the host of\npangolin\.config\.app\.dashboard_url \(dash\.example\.com\)'
+
+  - it: says the dashboard is unrouted once the routes are turned off
+    template: templates/NOTES.txt
+    set:
+      traefik.config.dynamicRouters.enabled: false
+    asserts:
+      - matchRegex:
+          path: raw
+          pattern: 'Dashboard routes are turned off \(traefik\.config\.dynamicRouters\.enabled=false\)'
+
+  - it: says nothing about dashboard routes in controller mode
+    template: templates/NOTES.txt
+    set:
+      deployment.type: controller
+      traefik.enabled: false
+    asserts:
+      - notMatchRegex:
+          path: raw
+          pattern: 'Dashboard routes'

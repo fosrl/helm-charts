@@ -200,6 +200,22 @@ chart's own default policy.
 {{- $pangolinIngress = append $pangolinIngress (dict "from" (list (dict "podSelector" (dict "matchLabels" $selTraefik))) "ports" (list (dict "protocol" "TCP" "port" $root.Values.pangolin.service.ports.internalApi))) -}}
 {{- end -}}
 {{- /*
+The dashboard routes of the chart-managed Traefik forward to the `external` and `next`
+ports. A Traefik in a host gateway Gerbil Pod is named by the node address blocks.
+*/ -}}
+{{- if and (eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true") (not $singleMode) -}}
+{{- $dashboardRoutesFrom := list (dict "podSelector" (dict "matchLabels" $selTraefik)) -}}
+{{- if and $traefikInGerbil (eq (include "pangolin.gerbil.hostGateway.enabled" $root) "true") -}}
+{{- $dashboardRoutesFrom = list -}}
+{{- range $cidr := ((($npGerbil.hostGateway) | default dict).nodeCIDRs | default list) -}}
+{{- $dashboardRoutesFrom = append $dashboardRoutesFrom (dict "ipBlock" (dict "cidr" $cidr)) -}}
+{{- end -}}
+{{- end -}}
+{{- if gt (len $dashboardRoutesFrom) 0 -}}
+{{- $pangolinIngress = append $pangolinIngress (dict "from" $dashboardRoutesFrom "ports" (list (dict "protocol" "TCP" "port" $root.Values.pangolin.service.ports.external) (dict "protocol" "TCP" "port" $root.Values.pangolin.service.ports.next))) -}}
+{{- end -}}
+{{- end -}}
+{{- /*
 The AI gateway port is reached by Traefik, not by the cluster at large: every AI
 gateway resource is a route Traefik terminates and forwards here. Build the rule from
 the Traefik this chart can actually identify, and let an external one be named

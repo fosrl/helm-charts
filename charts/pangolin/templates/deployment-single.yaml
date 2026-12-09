@@ -14,6 +14,9 @@
 {{- $saName := include "pangolin.serviceAccountName.single" . -}}
 {{- $depMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "pangolin") | fromYaml) ($pangolin.deployment.annotations | default dict) -}}
 {{- $podMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) ($root.Values.global.additionalPodAnnotations | default dict) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "pangolin") | fromYaml) ($pangolin.deployment.podAnnotations | default dict) -}}
+{{- if $renderTraefik -}}
+{{- $podMetaAnns = mergeOverwrite $podMetaAnns (include "pangolin.traefik.podAnnotations" $root | fromYaml) -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -254,6 +254,13 @@ pangolin:
         traefik-instance: public
 ```
 
+### Chart-managed dashboard routes (standalone mode)
+
+The chart-managed Traefik routes `traefik.config.dynamicRouters.host` to the Pangolin
+dashboard, API and WebSocket endpoint, as the Docker Compose install does. The host must
+be the host of `pangolin.config.app.dashboard_url`. To supply the routes yourself, set
+`traefik.config.dynamicRouters.enabled=false`.
+
 ## Security and permissions
 
 - **Gerbil/WireGuard:** Gerbil typically needs to run as root and requires Linux capabilities like `NET_ADMIN`/`SYS_MODULE` for WireGuard tunnel management. Do not “blindly harden” Gerbil without validating WireGuard functionality in your environment.

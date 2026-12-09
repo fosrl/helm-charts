@@ -14,6 +14,9 @@
 {{- $gerbilWaitEndpoint := default (printf "http://%s:%v/api/v1/" (include "pangolin.fullname" $root) ($root.Values.pangolin.service.ports.internalApi | default 3001)) ($gerbil.waitForPangolin.endpoint | default "") -}}
 {{- $depMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "gerbil") | fromYaml) ($gerbil.deployment.annotations | default dict) -}}
 {{- $podMetaAnns := mergeOverwrite (dict) (include "pangolin.global.commonAnnotations" $root | fromYaml) ($root.Values.global.additionalPodAnnotations | default dict) (include "pangolin.component.commonAnnotations" (dict "root" $root "component" "gerbil") | fromYaml) ($gerbil.deployment.podAnnotations | default dict) -}}
+{{- if $withTraefik -}}
+{{- $podMetaAnns = mergeOverwrite $podMetaAnns (include "pangolin.traefik.podAnnotations" $root | fromYaml) -}}
+{{- end -}}
 {{- if eq $startupMode "delayed" -}}
 {{- $replicas = 0 -}}
 {{- end -}}
