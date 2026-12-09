@@ -691,6 +691,113 @@ entries:
   - annotations:
       artifacthub.io/category: networking
       artifacthub.io/changes: |
+        - kind: fixed
+          description: "The chart-managed Traefik routes the dashboard host to Pangolin in standalone mode. traefik.config.dynamicRouters.host must be the host of pangolin.config.app.dashboard_url; traefik.config.dynamicRouters.enabled=false turns the routes off."
+          links:
+            - name: "GitHub issue #83"
+              url: https://github.com/fosrl/helm-charts/issues/83
+        - kind: added
+          description: "traefik.config.acmeDnsProvider and traefik.extraEnv let the chart-managed Traefik use any ACME DNS provider instead of only Cloudflare."
+          links:
+            - name: "GitHub issue #79"
+              url: https://github.com/fosrl/helm-charts/issues/79
+        - kind: added
+          description: "traefik.config.kubernetesCRDProvider.enabled and traefik.config.kubernetesIngressProvider.enabled turn off the Kubernetes providers of the chart-managed Traefik. With both off, no Traefik ClusterRole or ServiceAccount token."
+          links:
+            - name: "GitHub issue #81"
+              url: https://github.com/fosrl/helm-charts/issues/81
+        - kind: added
+          description: "traefik.service.loadBalancerClass and gerbil.service.loadBalancerClass set the load balancer class of the Services."
+          links:
+            - name: "GitHub issue #82"
+              url: https://github.com/fosrl/helm-charts/issues/82
+      artifacthub.io/images: |
+        - name: pangolin-dockerhub
+          image: docker.io/fosrl/pangolin:1.28.1
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+        - name: pangolin-ghcr
+          image: ghcr.io/fosrl/pangolin:1.28.1
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+        - name: pangolin-postgresql-dockerhub
+          image: docker.io/fosrl/pangolin:postgresql-1.28.1
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+        - name: pangolin-postgresql-ghcr
+          image: ghcr.io/fosrl/pangolin:postgresql-1.28.1
+          whitelisted: false
+          platforms:
+            - linux/amd64
+            - linux/arm64
+            - linux/arm/v7
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: support
+          url: https://github.com/fosrl/helm-charts/issues
+        - name: documentation
+          url: https://docs.digpangolin.com/self-host/manual/kubernetes
+      artifacthub.io/prerelease: "false"
+      artifacthub.io/recommendations: |
+        - url: https://artifacthub.io/packages/helm/fosrl/newt
+      artifacthub.io/screenshots: |
+        - title: Pangolin-UI
+          url: https://github.com/fosrl/pangolin/raw/main/public/screenshots/hero.png
+      artifacthub.io/signKey: |
+        fingerprint: 020FEFE9F1112F53EEEFF45949B94CAFF38EB86E
+        url: https://charts.fossorial.io/pgp_keys.asc
+    apiVersion: v2
+    appVersion: 1.28.1
+    created: "2026-12-09T21:09:18.9488844Z"
+    dependencies:
+    - alias: cnpg-operator
+      condition: cnpg-operator.enabled
+      name: cloudnative-pg
+      repository: https://cloudnative-pg.github.io/charts
+      version: 0.29.2
+    - alias: cnpg-cluster
+      condition: cnpg-cluster.enabled
+      name: cluster
+      repository: https://cloudnative-pg.github.io/charts
+      version: 0.9.0
+    - alias: traefikController
+      condition: deployment.installTraefikController
+      name: traefik
+      repository: https://traefik.github.io/charts
+      version: 42.4.1
+    description: Pangolin Helm Chart
+    digest: 6d23b4ea83e8f1b87cf66c4a74ac962be1ec9c1361643648f64957bde6dfe701
+    home: https://digpangolin.com/
+    icon: https://raw.githubusercontent.com/fosrl/pangolin/refs/heads/main/public/logo/pangolin_orange.svg
+    keywords:
+    - pangolin
+    - vpn
+    - wireguard
+    - networking
+    kubeVersion: '>=1.30.14-0'
+    maintainers:
+    - email: contact@pangolin.net
+      name: Fossorial Inc
+    name: pangolin
+    sources:
+    - https://github.com/fosrl/helm-charts
+    - https://github.com/fosrl/pangolin
+    type: application
+    urls:
+    - https://github.com/fosrl/helm-charts/releases/download/pangolin-0.4.0/pangolin-0.4.0.tgz
+    version: 0.4.0
+  - annotations:
+      artifacthub.io/category: networking
+      artifacthub.io/changes: |
         - kind: changed
           description: "Pangolin v1.28.1."
         - kind: added
@@ -1512,4 +1619,4 @@ entries:
     urls:
     - https://github.com/fosrl/helm-charts/releases/download/pangolin-node-0.1.0/pangolin-node-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-08T20:30:40.97374578Z"
+generated: "2026-12-09T21:09:18.948920267Z"
