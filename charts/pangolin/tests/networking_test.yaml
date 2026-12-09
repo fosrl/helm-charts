@@ -740,6 +740,36 @@ tests:
       - notExists:
           path: spec.loadBalancerIP
 
+  - it: gerbil service renders loadBalancerClass when set
+    set:
+      gerbil.service.enabled: true
+      gerbil.service.type: LoadBalancer
+      gerbil.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-gerbil.yaml
+    asserts:
+      - equal:
+          path: spec.loadBalancerClass
+          value: networking.gke.io/l4-regional-external
+
+  - it: gerbil service does not render loadBalancerClass when empty
+    set:
+      gerbil.service.enabled: true
+      gerbil.service.type: LoadBalancer
+    template: templates/service-gerbil.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
+
+  - it: gerbil service ClusterIP does not render loadBalancerClass
+    set:
+      gerbil.service.enabled: true
+      gerbil.service.type: ClusterIP
+      gerbil.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-gerbil.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
+
   - it: gerbil service renders loadBalancerSourceRanges when set
     set:
       gerbil.service.enabled: true

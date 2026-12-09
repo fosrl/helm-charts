@@ -49,6 +49,30 @@ tests:
           path: spec.template.spec.containers[0].args[0]
           value: --api.insecure=true
 
+  - it: uses the configured DNS challenge provider and extra env
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.config.acmeDnsProvider: gcloud
+      traefik.extraEnv.GCE_PROJECT: dns-project
+    template: templates/deployment-traefik.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=gcloud
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: GCE_PROJECT
+              value: dns-project
+
   - it: does not expose admin/dashboard port on Service
     set:
       deployment.type: standalone
@@ -69,6 +93,49 @@ tests:
           value: 443
       - notExists:
           path: spec.ports[2]
+
+  - it: renders loadBalancerClass on the Service when set
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-traefik.yaml
+    asserts:
+      - equal:
+          path: spec.loadBalancerClass
+          value: networking.gke.io/l4-regional-external
+
+  - it: does not render loadBalancerClass on the Service when empty
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+    template: templates/service-traefik.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
+
+  - it: does not render loadBalancerClass on a ClusterIP Service
+    set:
+      deployment.type: standalone
+      deployment.mode: multi
+      traefik.enabled: true
+      traefik.runInGerbilPod: false
+      traefik.config.letsencryptEmail: ops@example.com
+      traefik.config.dynamicRouters.host: pangolin.local
+      traefik.service.type: ClusterIP
+      traefik.service.loadBalancerClass: networking.gke.io/l4-regional-external
+    template: templates/service-traefik.yaml
+    asserts:
+      - notExists:
+          path: spec.loadBalancerClass
 
   - it: does not render serversTransport.insecureskipverify arg by default
     set:

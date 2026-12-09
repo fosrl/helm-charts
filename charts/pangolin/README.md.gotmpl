@@ -455,10 +455,12 @@ helm upgrade <release> <chart> -n <namespace> --reuse-values --set gerbil.startu
 - `pangolin.config.traefik` configures Pangolin's generated Traefik output only; Traefik installation is controlled separately by top-level `traefik.enabled`.
 - `traefik.enabled=true` requires `traefik.config.letsencryptEmail` to be set.
 - ACME uses the HTTP challenge on the HTTP entrypoint, so port 80 of the Traefik Service must be reachable from the internet. When Cloudflare credentials are configured (`traefik.cloudflare.existingSecretName` or `traefik.cloudflare.generatedSecret.create`) the Cloudflare DNS challenge is used instead.
+- For any other DNS provider, set `traefik.config.acmeDnsProvider` to its [lego provider code](https://go-acme.github.io/lego/dns/) and pass its settings through `traefik.extraEnv`.
 - Without `traefik.persistence.enabled`, ACME state lives in an `emptyDir` and certificates are re-issued after every restart; Let's Encrypt rate limits make that a problem quickly. With persistence enabled the chart creates the `<release>-pangolin-traefik-acme` PVC unless `traefik.persistence.existingClaim` is set.
 - Pangolin's generated routers use the `web` / `websecure` entrypoints and the `letsencrypt` resolver by default. If you rename them via `traefik.config.httpEntrypoint`, `httpsEntrypoint` or `certResolver`, set the same names in `pangolin.config.traefik`.
 - Raw TCP/UDP resources need an entrypoint per port (`tcp-<port>` / `udp-<port>`) and a matching Service port, which this chart does not create.
 - `traefik.replicaCount` must be `1` while Traefik runs in the Gerbil Pod (`PANGOLIN-076`).
+- The chart-managed Traefik also runs the `kubernetescrd` and `kubernetesingress` providers, which standalone routing does not need. On a cluster without the Traefik CRDs or the Traefik ClusterRole, turn them off with `traefik.config.kubernetesCRDProvider.enabled=false` and `traefik.config.kubernetesIngressProvider.enabled=false`. With both off, the chart renders no Traefik ClusterRole and mounts no ServiceAccount token into the Traefik container.
 
 ## Storage
 

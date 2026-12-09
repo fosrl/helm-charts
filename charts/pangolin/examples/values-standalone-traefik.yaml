@@ -115,6 +115,12 @@ traefik:
     dynamicRouters:
       host: "pangolin.yourdomain.example"
 
+    # Turn these off on a cluster without the Traefik CRDs or the Traefik ClusterRole.
+    # kubernetesCRDProvider:
+    #   enabled: false
+    # kubernetesIngressProvider:
+    #   enabled: false
+
     dashboard: false  # set true (and persistence.enabled=true) to enable the dashboard
     insecureSkipVerify: false
     logLevel: INFO

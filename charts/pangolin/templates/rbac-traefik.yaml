@@ -6,11 +6,15 @@ deployment-traefik.yaml and the Traefik container in deployment-single.yaml both
 without these rules. rbac.yaml only covers the controller, so before this the standalone
 Traefik started, logged permission errors for every watch, and served nothing from either
 Kubernetes provider.
+
+The rules follow the enabled providers, and nothing is rendered with both off.
 */ -}}
 {{- $root := . -}}
 {{- $tf := $root.Values.traefik | default dict -}}
 {{- $standalone := eq (include "pangolin.traefik.chartManagedAnyMode" $root) "true" -}}
-{{- if and $root.Values.rbac.create $standalone }}
+{{- $crdProvider := eq (include "pangolin.traefik.kubernetesCRDProviderEnabled" $root) "true" -}}
+{{- $ingressProvider := eq (include "pangolin.traefik.kubernetesIngressProviderEnabled" $root) "true" -}}
+{{- if and $root.Values.rbac.create $standalone (or $crdProvider $ingressProvider) }}
 {{- $fullname := printf "%s-traefik" (include "pangolin.fullname" $root) -}}
 {{- $namespace := include "pangolin.namespace" $root -}}
 {{- $saName := include "pangolin.traefik.serviceAccountName" $root -}}
@@ -35,11 +39,14 @@ rules:
     resources: ["endpointslices"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["networking.k8s.io"]
-    resources: ["ingresses", "ingressclasses"]
+    resources: [{{ if $ingressProvider }}"ingresses", {{ end }}"ingressclasses"]
     verbs: ["get", "list", "watch"]
+  {{- if $ingressProvider }}
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses/status"]
     verbs: ["update"]
+  {{- end }}
+  {{- if $crdProvider }}
   - apiGroups: ["traefik.io"]
     resources:
       - ingressroutes
@@ -53,6 +60,7 @@ rules:
       - tlsstores
       - traefikservices
     verbs: ["get", "list", "watch"]
+  {{- end }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

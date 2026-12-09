@@ -1592,6 +1592,10 @@
                                 "type": "string"
                             }
                         },
+                        "loadBalancerClass": {
+                            "description": "Load balancer class of the Service when type=LoadBalancer.",
+                            "type": "string"
+                        },
                         "loadBalancerIP": {
                             "description": "Fixed IP to request from the cloud provider when type=LoadBalancer. Leave empty to let the provider assign an IP automatically.",
                             "type": "string"
@@ -4243,9 +4247,13 @@
                             "type": "string"
                         },
                         "acmeDelayBeforeCheck": {
-                            "description": "Seconds to wait before checking DNS propagation. Only used with the Cloudflare DNS challenge (when `traefik.cloudflare` credentials are configured); the HTTP challenge is used otherwise.",
+                            "description": "Seconds to wait before checking DNS propagation. Only used with the DNS challenge.",
                             "type": "integer",
                             "minimum": 0
+                        },
+                        "acmeDnsProvider": {
+                            "description": "ACME DNS challenge provider, as a lego provider code. When empty, Cloudflare is used if its credentials are configured, and the HTTP challenge otherwise.",
+                            "type": "string"
                         },
                         "adminPort": {
                             "description": "Admin/dashboard/ping port inside the Traefik Pod.",
@@ -4309,6 +4317,24 @@
                             "description": "Skip TLS verification for upstream serversTransport.",
                             "type": "boolean"
                         },
+                        "kubernetesCRDProvider": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "description": "Enable the `kubernetescrd` provider of the chart-managed Traefik.",
+                                    "type": "boolean"
+                                }
+                            }
+                        },
+                        "kubernetesIngressProvider": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "description": "Enable the `kubernetesingress` provider of the chart-managed Traefik.",
+                                    "type": "boolean"
+                                }
+                            }
+                        },
                         "letsencryptEmail": {
                             "description": "ACME account email. Required when traefik.enabled=true (the chart fails fast if empty).",
                             "type": "string"
@@ -4364,6 +4390,13 @@
                 "enabled": {
                     "description": "Enable built-in Traefik workload. Used mainly when `deployment.type=standalone`.",
                     "type": "boolean"
+                },
+                "extraEnv": {
+                    "description": "Extra environment variables for the Traefik container.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 },
                 "persistence": {
                     "type": "object",
@@ -4563,6 +4596,10 @@
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        },
+                        "loadBalancerClass": {
+                            "description": "Load balancer class of the Service when type=LoadBalancer.",
+                            "type": "string"
                         },
                         "loadBalancerSourceRanges": {
                             "type": "array",

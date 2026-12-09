@@ -653,6 +653,10 @@ imagePullSecrets:
     secretKeyRef:
       name: {{ $genName }}
       key: dnsApiToken
+{{- end }}
+{{- range $k, $v := ($root.Values.traefik.extraEnv | default dict) }}
+- name: {{ $k }}
+  value: {{ $v | quote }}
 {{- end -}}
 {{- end -}}
 
@@ -836,11 +840,15 @@ it) or when traefik.runInGerbilPod=false.
 {{- (((.Values.traefik).persistence) | default dict).existingClaim | default (printf "%s-traefik-acme" (include "pangolin.fullname" .)) -}}
 {{- end -}}
 
-{{- /* Whether the ACME resolver uses the Cloudflare DNS challenge (Cloudflare
-       credentials are configured) instead of the HTTP challenge. */ -}}
-{{- define "pangolin.traefik.dnsChallenge" -}}
+{{- /* The ACME DNS challenge provider. Empty means the HTTP challenge. */ -}}
+{{- define "pangolin.traefik.dnsProvider" -}}
 {{- $cf := ((.Values.traefik).cloudflare) | default dict -}}
-{{- if or $cf.existingSecretName (($cf.generatedSecret | default dict).create) -}}true{{- else -}}false{{- end -}}
+{{- $provider := (((.Values.traefik).config) | default dict).acmeDnsProvider -}}
+{{- if $provider -}}
+{{- $provider -}}
+{{- else if or $cf.existingSecretName (($cf.generatedSecret | default dict).create) -}}
+cloudflare
+{{- end -}}
 {{- end -}}
 
 {{- /*
@@ -877,8 +885,12 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     - --accesslog=true
     - --entrypoints.{{ $web }}.address=:8000
     - --entrypoints.{{ $websecure }}.address=:{{ include "pangolin.traefik.websecurePort" $root }}
+    {{- if eq (include "pangolin.traefik.kubernetesCRDProviderEnabled" $root) "true" }}
     - --providers.kubernetescrd
+    {{- end }}
+    {{- if eq (include "pangolin.traefik.kubernetesIngressProviderEnabled" $root) "true" }}
     - --providers.kubernetesingress
+    {{- end }}
     {{- include "pangolin.traefik.staticArgs" $root | nindent 4 }}
     {{- if $cfg.letsencryptEmail }}
     - --certificatesresolvers.{{ $resolver }}.acme.email={{ $cfg.letsencryptEmail }}
@@ -886,8 +898,8 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
     {{- with $cfg.acmeCaServer }}
     - --certificatesresolvers.{{ $resolver }}.acme.caserver={{ . }}
     {{- end }}
-    {{- if eq (include "pangolin.traefik.dnsChallenge" $root) "true" }}
-    - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.provider=cloudflare
+    {{- with include "pangolin.traefik.dnsProvider" $root }}
+    - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.provider={{ . }}
     {{- if $cfg.acmeDelayBeforeCheck }}
     - --certificatesresolvers.{{ $resolver }}.acme.dnschallenge.propagation.delaybeforechecks={{ $cfg.acmeDelayBeforeCheck }}s
     {{- end }}
@@ -923,9 +935,11 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
   volumeMounts:
     - name: traefik-data
       mountPath: /data
+    {{- if eq (include "pangolin.traefik.kubernetesProvidersEnabled" $root) "true" }}
     - name: traefik-kube-api-access
       mountPath: /var/run/secrets/kubernetes.io/serviceaccount
       readOnly: true
+    {{- end }}
     {{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true" }}
     - name: traefik-dynamic-config
       mountPath: {{ include "pangolin.traefik.dynamicConfigDir" $root }}
@@ -979,6 +993,7 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
   {{- else }}
   emptyDir: {}
   {{- end }}
+{{- if eq (include "pangolin.traefik.kubernetesProvidersEnabled" $root) "true" }}
 - name: traefik-kube-api-access
   projected:
     sources:
@@ -995,6 +1010,7 @@ Usage: include "pangolin.traefik.container" (dict "root" $root)
             - path: namespace
               fieldRef:
                 fieldPath: metadata.namespace
+{{- end }}
 {{- if eq (include "pangolin.traefik.dynamicRoutersEnabled" $root) "true" }}
 - name: traefik-dynamic-config
   configMap:
@@ -1207,6 +1223,25 @@ declared statically or Traefik fails the route with `unknown plugin type: badger
 {{- $enabled := true -}}
 {{- if kindIs "bool" $hp.enabled -}}{{- $enabled = $hp.enabled -}}{{- end -}}
 {{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.kubernetesCRDProviderEnabled" -}}
+{{- $provider := (((.Values.traefik).config).kubernetesCRDProvider) | default dict -}}
+{{- $enabled := true -}}
+{{- if kindIs "bool" $provider.enabled -}}{{- $enabled = $provider.enabled -}}{{- end -}}
+{{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- define "pangolin.traefik.kubernetesIngressProviderEnabled" -}}
+{{- $provider := (((.Values.traefik).config).kubernetesIngressProvider) | default dict -}}
+{{- $enabled := true -}}
+{{- if kindIs "bool" $provider.enabled -}}{{- $enabled = $provider.enabled -}}{{- end -}}
+{{- if $enabled -}}true{{- else -}}false{{- end -}}
+{{- end -}}
+
+{{- /* The API token and the Traefik RBAC exist only for the Kubernetes providers. */ -}}
+{{- define "pangolin.traefik.kubernetesProvidersEnabled" -}}
+{{- if or (eq (include "pangolin.traefik.kubernetesCRDProviderEnabled" .) "true") (eq (include "pangolin.traefik.kubernetesIngressProviderEnabled" .) "true") -}}true{{- else -}}false{{- end -}}
 {{- end -}}
 
 {{- define "pangolin.traefik.staticArgs" -}}
