@@ -9,6 +9,14 @@ This changelog is chart-scoped to support multiple charts over time.
 
 ## Pangolin Chart (`charts/pangolin`)
 
+### Unreleased
+
+#### Added
+
+- `traefik.service.loadBalancerClass` and `gerbil.service.loadBalancerClass` set the load
+  balancer class of the Services
+  ([#82](https://github.com/fosrl/helm-charts/issues/82)).
+
 ### 0.3.0 - 2026-12-08
 
 #### Fixed

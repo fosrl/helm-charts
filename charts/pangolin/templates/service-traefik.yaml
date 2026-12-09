@@ -24,6 +24,9 @@ spec:
   externalTrafficPolicy: {{ . }}
   {{- end }}
   {{- if eq $svcType "LoadBalancer" }}
+  {{- with $tf.service.loadBalancerClass }}
+  loadBalancerClass: {{ . }}
+  {{- end }}
   {{- with $tf.service.loadBalancerSourceRanges }}
   loadBalancerSourceRanges:
     {{- toYaml . | nindent 4 }}
