@@ -660,7 +660,8 @@ siteInstances:
     useNativeInterface: false
     # -- WireGuard interface name in the pod
     interface: "pangolin"
-    # -- Optional config file path for the site (CONFIG_FILE env)
+    # -- Path to a site configuration file (CONFIG_FILE env). An externally supplied file
+    # can be the sole credential source when useCommandArgs and configPersistence.enabled are both false.
     configFile: ""
     # -- Writable config persistence (recommended for provisioning-based installs).
     # When enabled, the chart mounts writable storage at mountPath and auto-sets CONFIG_FILE to mountPath/fileName.

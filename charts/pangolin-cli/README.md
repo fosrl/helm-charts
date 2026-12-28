@@ -24,7 +24,7 @@ which connects a Pangolin site from inside the cluster.
   `SITE_METRICS_PROMETHEUS_ENABLED`, `SITE_METRICS_OTLP_ENABLED`,
   `SITE_METRICS_ASYNC_BYTES`, `SITE_ADMIN_ADDR`, `SITE_REGION`, `SITE_PPROF_ENABLED`).
   The rest (`PANGOLIN_ENDPOINT`, `LOG_LEVEL`, `MTU`, ...) have no prefix.
-- Credentials come from a Secret with the keys `PANGOLIN_ENDPOINT`, `SITE_ID` and
+- By default, credentials come from a Secret with the keys `PANGOLIN_ENDPOINT`, `SITE_ID` and
   `SITE_SECRET`. Use `auth.keys` if your Secret names them differently.
 - Pods carry `app.kubernetes.io/component: site` and `pangolin-cli.instance: <name>`,
   and the container is named `site`.
@@ -72,6 +72,27 @@ helm install my-site fossorial/pangolin-cli \
 Replace the `<site-id>` and `<site-secret>` placeholders with the credentials Pangolin
 shows when you create the site. To have the site created for you instead, use a
 provisioning key as in the examples below.
+
+## Externally supplied site configuration
+
+If a volume or a secrets injector such as OpenBao or Vault supplies a site file
+containing the endpoint, ID and secret, set `configFile` to its path in the
+`site` container. The file must be readable before the container starts.
+The chart does not mount the file or verify its contents.
+
+```yaml
+siteInstances:
+  - name: main-tunnel
+    enabled: true
+    configFile: /vault/secrets/config.json
+    auth:
+      createSecret: false
+```
+
+This configuration sets `CONFIG_FILE` without creating or referencing a Kubernetes
+credential Secret. Leave `useCommandArgs` and `configPersistence.enabled` disabled
+when the file is the only credential source. Command-argument mode omits
+`CONFIG_FILE`, and persistence replaces the supplied path with its own.
 
 ## Provisioning examples
 
@@ -305,7 +326,7 @@ global:
 | siteInstances[0].authDaemon.principalsFile | string | `""` | Path to the SSH principals file (AD_PRINCIPALS_FILE). |
 | siteInstances[0].blueprintData | string | `""` | Blueprint file content (inline). When provided, creates a ConfigMap with this content. Use this for simple inline blueprints, or leave empty to reference an existing ConfigMap. |
 | siteInstances[0].blueprintFile | string | `""` | Blueprint file path (BLUEPRINT_FILE env). Path to a site blueprint configuration file. |
-| siteInstances[0].configFile | string | `""` | Optional config file path for the site (CONFIG_FILE env) |
+| siteInstances[0].configFile | string | `""` | Path to a site configuration file (CONFIG_FILE env). An externally supplied file can be the sole credential source when useCommandArgs and configPersistence.enabled are both false. |
 | siteInstances[0].configPersistence | object | `{"enabled":false,"existingClaim":"","fileName":"config.json","mountPath":"/var/lib/pangolin","type":"emptyDir"}` | Writable config persistence (recommended for provisioning-based installs). When enabled, the chart mounts writable storage at mountPath and auto-sets CONFIG_FILE to mountPath/fileName. This does not remove support for the legacy `configFile` value. |
 | siteInstances[0].configPersistence.enabled | bool | `false` | Enable writable config persistence. |
 | siteInstances[0].configPersistence.existingClaim | string | `""` | Existing PVC name when type=persistentVolumeClaim. |
