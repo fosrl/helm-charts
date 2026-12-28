@@ -1202,7 +1202,7 @@
                         "type": "string"
                     },
                     "configFile": {
-                        "description": "Optional config file path for the site (CONFIG_FILE env)",
+                        "description": "Path to a site configuration file (CONFIG_FILE env). An externally supplied file can be the sole credential source when useCommandArgs and configPersistence.enabled are both false.",
                         "type": "string"
                     },
                     "configPersistence": {

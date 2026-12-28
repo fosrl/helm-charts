@@ -116,3 +116,18 @@ tests:
     asserts:
       - isKind:
           of: Deployment
+
+  - it: sets CONFIG_FILE without inline credentials or an existing Secret
+    set:
+      siteInstances:
+        - name: external-config
+          enabled: true
+          configFile: /vault/secrets/config.json
+          auth:
+            createSecret: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CONFIG_FILE
+            value: /vault/secrets/config.json
